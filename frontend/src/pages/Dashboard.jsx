@@ -148,14 +148,14 @@ export default function Dashboard() {
         </div>
         <div className="flex items-center space-x-3">
           <button
-            onClick={() => navigate('/whatsapp')}
+            onClick={() => navigate('/home/whatsapp')}
             className="btn btn-secondary"
           >
             <MessageSquare className="w-5 h-5" />
             <span>WhatsApp Dashboard</span>
           </button>
           <button
-            onClick={() => navigate('/broadcasts/create')}
+            onClick={() => navigate('/home/broadcasts/create')}
             className="btn btn-primary shadow-md hover:shadow-lg"
           >
             <Send className="w-5 h-5" />
@@ -355,7 +355,7 @@ export default function Dashboard() {
         <div className="flex items-center justify-between mb-5 pb-4 border-b border-gray-100">
           <h2 className="text-lg font-semibold text-gray-900">Recent Broadcasts</h2>
           <button
-            onClick={() => navigate('/broadcasts')}
+            onClick={() => navigate('/home/broadcasts')}
             className="text-sm text-primary-600 hover:text-primary-700 font-medium transition-colors"
           >
             View All →
@@ -439,7 +439,7 @@ export default function Dashboard() {
               <Send className="w-12 h-12 mx-auto mb-2 text-gray-300" />
               <p>No broadcasts yet</p>
               <button
-                onClick={() => navigate('/broadcasts/create')}
+                onClick={() => navigate('/home/broadcasts/create')}
                 className="mt-4 text-primary-600 hover:text-primary-700 font-medium"
               >
                 Create your first broadcast →

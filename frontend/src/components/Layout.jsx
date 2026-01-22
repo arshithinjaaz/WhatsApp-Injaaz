@@ -1,4 +1,4 @@
-import { Outlet, Link, useLocation } from 'react-router-dom'
+import { Outlet, Link, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
 import {
   LayoutDashboard,
@@ -17,24 +17,30 @@ import {
 import { useState } from 'react'
 
 const navigation = [
-  { name: 'Home', href: '/', icon: LayoutDashboard },
-  { name: 'Main Dashboard', href: '/dashboard', icon: BarChart3 },
-  { name: 'WhatsApp Dashboard', href: '/whatsapp', icon: MessageSquare },
-  { name: 'Team Inbox', href: '/inbox', icon: Inbox },
-  { name: 'Contacts', href: '/contacts', icon: Users },
-  { name: 'Broadcasts', href: '/broadcasts', icon: Send },
-  { name: 'Messages', href: '/messages', icon: MessageSquare },
-  { name: 'Tickets', href: '/tickets', icon: Ticket },
-  { name: 'Tags', href: '/tags', icon: Tag },
-  { name: 'Templates', href: '/templates', icon: FileText },
-  { name: 'Analytics', href: '/analytics', icon: BarChart3 },
+  { name: 'Home', href: '/home', icon: LayoutDashboard },
+  { name: 'Main Dashboard', href: '/home/dashboard', icon: BarChart3 },
+  { name: 'WhatsApp Dashboard', href: '/home/whatsapp', icon: MessageSquare },
+  { name: 'Team Inbox', href: '/home/inbox', icon: Inbox },
+  { name: 'Contacts', href: '/home/contacts', icon: Users },
+  { name: 'Broadcasts', href: '/home/broadcasts', icon: Send },
+  { name: 'Messages', href: '/home/messages', icon: MessageSquare },
+  { name: 'Tickets', href: '/home/tickets', icon: Ticket },
+  { name: 'Tags', href: '/home/tags', icon: Tag },
+  { name: 'Templates', href: '/home/templates', icon: FileText },
+  { name: 'Analytics', href: '/home/analytics', icon: BarChart3 },
 ]
 
 export default function Layout() {
   const { user, logout } = useAuth()
   const location = useLocation()
+  const navigate = useNavigate()
   const [sidebarOpen, setSidebarOpen] = useState(false)
-  const isWhatsAppPage = location.pathname === '/whatsapp'
+  const isWhatsAppPage = location.pathname === '/home/whatsapp'
+
+  const handleLogout = () => {
+    logout()
+    navigate('/login', { replace: true })
+  }
 
   // Hide sidebar for WhatsApp page
   if (isWhatsAppPage) {
@@ -123,7 +129,7 @@ export default function Layout() {
               </div>
             </div>
             <button
-              onClick={logout}
+              onClick={handleLogout}
               className="w-full flex items-center justify-center px-4 py-2.5 text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 border border-gray-200 rounded-xl transition-all duration-200 shadow-sm hover:shadow"
             >
               <LogOut className="w-4 h-4 mr-2" />

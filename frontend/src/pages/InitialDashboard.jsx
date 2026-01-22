@@ -61,7 +61,7 @@ export default function InitialDashboard() {
       description: 'View all conversations and messages',
       icon: MessageSquare,
       color: 'from-primary-600 to-primary-700',
-      href: '/whatsapp',
+      href: '/home/whatsapp',
       bgColor: 'bg-primary-50',
       iconColor: 'text-primary-600'
     },
@@ -70,7 +70,7 @@ export default function InitialDashboard() {
       description: 'Send messages to multiple contacts',
       icon: Send,
       color: 'from-green-600 to-green-700',
-      href: '/broadcasts/create',
+      href: '/home/broadcasts/create',
       bgColor: 'bg-green-50',
       iconColor: 'text-green-600'
     },
@@ -79,7 +79,7 @@ export default function InitialDashboard() {
       description: 'Add, edit, and organize contacts',
       icon: Users,
       color: 'from-blue-600 to-blue-700',
-      href: '/contacts',
+      href: '/home/contacts',
       bgColor: 'bg-blue-50',
       iconColor: 'text-blue-600'
     },
@@ -88,7 +88,7 @@ export default function InitialDashboard() {
       description: 'Track performance and insights',
       icon: BarChart3,
       color: 'from-purple-600 to-purple-700',
-      href: '/analytics',
+      href: '/home/analytics',
       bgColor: 'bg-purple-50',
       iconColor: 'text-purple-600'
     },
@@ -99,27 +99,27 @@ export default function InitialDashboard() {
       title: 'Team Inbox',
       description: 'Collaborative messaging',
       icon: Inbox,
-      href: '/inbox',
+      href: '/home/inbox',
       count: stats?.tickets || 0
     },
     {
       title: 'Tickets',
       description: 'Support tickets',
       icon: Ticket,
-      href: '/tickets',
+      href: '/home/tickets',
       count: stats?.tickets || 0
     },
     {
       title: 'Tags',
       description: 'Contact tags',
       icon: Tag,
-      href: '/tags',
+      href: '/home/tags',
     },
     {
       title: 'Templates',
       description: 'Message templates',
       icon: FileText,
-      href: '/templates',
+      href: '/home/templates',
     },
   ]
 
@@ -146,7 +146,7 @@ export default function InitialDashboard() {
               </p>
             </div>
             <button
-              onClick={() => navigate('/')}
+              onClick={() => navigate('/home/dashboard')}
               className="btn btn-primary flex items-center space-x-2"
             >
               <span>Go to Main Dashboard</span>
@@ -240,7 +240,7 @@ export default function InitialDashboard() {
             <div className="flex items-center justify-between mb-6">
               <h2 className="text-xl font-bold text-gray-900">Recent Broadcasts</h2>
               <button
-                onClick={() => navigate('/broadcasts')}
+                onClick={() => navigate('/home/broadcasts')}
                 className="text-sm text-primary-600 hover:text-primary-700 font-medium"
               >
                 View All →
@@ -251,7 +251,7 @@ export default function InitialDashboard() {
                 recentActivity.recentBroadcasts.slice(0, 5).map((broadcast) => (
                   <div
                     key={broadcast._id}
-                    onClick={() => navigate(`/broadcasts/${broadcast._id}`)}
+                    onClick={() => navigate(`/home/broadcasts/${broadcast._id}`)}
                     className="flex items-center justify-between p-4 bg-gray-50 rounded-lg hover:bg-gray-100 cursor-pointer transition-colors"
                   >
                     <div className="flex-1">
@@ -284,7 +284,7 @@ export default function InitialDashboard() {
             <div className="flex items-center justify-between mb-6">
               <h2 className="text-xl font-bold text-gray-900">Recent Messages</h2>
               <button
-                onClick={() => navigate('/messages')}
+                onClick={() => navigate('/home/messages')}
                 className="text-sm text-primary-600 hover:text-primary-700 font-medium"
               >
                 View All →
@@ -366,13 +366,13 @@ export default function InitialDashboard() {
               </p>
               <div className="flex items-center space-x-4">
                 <button
-                  onClick={() => navigate('/broadcasts/create')}
+                  onClick={() => navigate('/home/broadcasts/create')}
                   className="bg-white text-primary-600 px-6 py-3 rounded-xl font-semibold hover:bg-gray-100 transition-colors shadow-lg"
                 >
                   Create Your First Broadcast
                 </button>
                 <button
-                  onClick={() => navigate('/contacts')}
+                  onClick={() => navigate('/home/contacts')}
                   className="bg-white/10 text-white px-6 py-3 rounded-xl font-semibold hover:bg-white/20 transition-colors border border-white/20"
                 >
                   Add Contacts

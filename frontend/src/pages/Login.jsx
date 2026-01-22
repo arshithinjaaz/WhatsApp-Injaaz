@@ -39,7 +39,7 @@ export default function Login() {
         })
         // Small delay to show the success message before navigating
         setTimeout(() => {
-          navigate('/', { replace: true })
+          navigate('/home', { replace: true })
         }, 500)
       } else {
         throw new Error('Login failed - invalid response')

@@ -26,15 +26,49 @@ function PrivateRoute({ children }) {
     )
   }
   
-  return user ? children : <Navigate to="/login" />
+  if (!user) {
+    return <Navigate to="/login" replace />
+  }
+  
+  return children
+}
+
+function PublicRoute({ children }) {
+  const { user, loading } = useAuth()
+  
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-600"></div>
+      </div>
+    )
+  }
+  
+  if (user) {
+    return <Navigate to="/home" replace />
+  }
+  
+  return children
 }
 
 function AppRoutes() {
   return (
     <Routes>
-      <Route path="/login" element={<Login />} />
+      {/* Default route - redirect to login if not authenticated, or to home if authenticated */}
+      <Route 
+        path="/" 
+        element={<Navigate to="/login" replace />}
+      />
+      <Route 
+        path="/login" 
+        element={
+          <PublicRoute>
+            <Login />
+          </PublicRoute>
+        } 
+      />
       <Route
-        path="/"
+        path="/home"
         element={
           <PrivateRoute>
             <Layout />
@@ -54,6 +88,8 @@ function AppRoutes() {
         <Route path="inbox" element={<TeamInbox />} />
         <Route path="templates" element={<Templates />} />
       </Route>
+      {/* Redirect all other routes to login if not authenticated */}
+      <Route path="*" element={<Navigate to="/login" replace />} />
     </Routes>
   )
 }

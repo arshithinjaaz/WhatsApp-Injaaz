@@ -30,8 +30,10 @@ export function AuthProvider({ children }) {
       const response = await api.get('/auth/profile')
       setUser(response.data.user)
     } catch (error) {
+      // Token is invalid or expired - clear everything
       localStorage.removeItem('token')
       delete api.defaults.headers.common['Authorization']
+      setUser(null) // Explicitly set user to null
     } finally {
       setLoading(false)
     }
