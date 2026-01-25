@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { api } from '../services/api'
-import { Plus, Tag, Edit, Trash2, Download, Users } from 'lucide-react'
+import { Plus, Tag, Edit, Trash2, Download, Users, Upload } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { TableSkeleton, StatCardSkeleton } from '../components/LoadingSkeleton'
 import EmptyState from '../components/EmptyState'
@@ -9,6 +9,7 @@ import ConfirmDialog from '../components/ConfirmDialog'
 import SearchBar from '../components/SearchBar'
 import Pagination from '../components/Pagination'
 import { exportToCSV, formatDataForExport } from '../utils/export'
+import ContactImport from '../components/ContactImport'
 
 const ITEMS_PER_PAGE = 10
 
@@ -16,6 +17,7 @@ export default function Contacts() {
   const [search, setSearch] = useState('')
   const [selectedTag, setSelectedTag] = useState('')
   const [showCreateModal, setShowCreateModal] = useState(false)
+  const [showImportModal, setShowImportModal] = useState(false)
   const [deleteConfirm, setDeleteConfirm] = useState(null)
   const [currentPage, setCurrentPage] = useState(1)
   const queryClient = useQueryClient()
@@ -101,6 +103,13 @@ export default function Contacts() {
             <span>Export</span>
           </button>
           <button
+            onClick={() => setShowImportModal(true)}
+            className="btn btn-secondary flex items-center space-x-2"
+          >
+            <Upload className="w-5 h-5" />
+            <span>Import</span>
+          </button>
+          <button
             onClick={() => setShowCreateModal(true)}
             className="btn btn-primary flex items-center space-x-2"
           >
@@ -109,6 +118,17 @@ export default function Contacts() {
           </button>
         </div>
       </div>
+
+      {/* Import Modal */}
+      {showImportModal && (
+        <ContactImport
+          onClose={() => setShowImportModal(false)}
+          onSuccess={() => {
+            setShowImportModal(false)
+            queryClient.invalidateQueries(['contacts'])
+          }}
+        />
+      )}
 
       {/* Stats */}
       {!isLoading && contactsData && (

@@ -228,3 +228,86 @@ exports.removeTagsFromContact = async (req, res) => {
     });
   }
 };
+
+/**
+ * Opt-out a contact (unsubscribe from messages)
+ */
+exports.optOutContact = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { reason } = req.body;
+
+    const contact = await Contact.findOne({
+      _id: id,
+      createdBy: req.user._id
+    });
+
+    if (!contact) {
+      return res.status(404).json({
+        success: false,
+        message: 'Contact not found'
+      });
+    }
+
+    if (contact.optedOut) {
+      return res.status(400).json({
+        success: false,
+        message: 'Contact is already opted out'
+      });
+    }
+
+    await contact.optOut(reason || 'manual');
+
+    res.json({
+      success: true,
+      message: 'Contact opted out successfully',
+      data: contact
+    });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: error.message
+    });
+  }
+};
+
+/**
+ * Opt-in a contact (re-subscribe to messages)
+ */
+exports.optInContact = async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    const contact = await Contact.findOne({
+      _id: id,
+      createdBy: req.user._id
+    });
+
+    if (!contact) {
+      return res.status(404).json({
+        success: false,
+        message: 'Contact not found'
+      });
+    }
+
+    if (!contact.optedOut) {
+      return res.status(400).json({
+        success: false,
+        message: 'Contact is not opted out'
+      });
+    }
+
+    await contact.optIn('manual');
+
+    res.json({
+      success: true,
+      message: 'Contact opted in successfully',
+      data: contact
+    });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: error.message
+    });
+  }
+};

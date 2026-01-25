@@ -1,74 +1,105 @@
 const axios = require('axios');
+const crypto = require('crypto');
 const Message = require('../models/Message');
 
+/**
+ * WhatsApp Cloud API Service
+ * Handles all communication with Meta's WhatsApp Business Platform
+ */
 class WhatsAppService {
   constructor() {
-    this.apiUrl = process.env.WHATSAPP_API_URL;
+    // Meta WhatsApp Cloud API configuration
+    this.graphApiVersion = 'v18.0';
+    this.graphApiUrl = `https://graph.facebook.com/${this.graphApiVersion}`;
     this.apiToken = process.env.WHATSAPP_API_TOKEN;
     this.phoneNumberId = process.env.WHATSAPP_PHONE_NUMBER_ID;
+    this.businessAccountId = process.env.WHATSAPP_BUSINESS_ACCOUNT_ID;
+    this.appSecret = process.env.WHATSAPP_APP_SECRET;
+    this.webhookVerifyToken = process.env.WEBHOOK_VERIFY_TOKEN;
     
-    // Twilio configuration (alternative)
+    // Twilio configuration (alternative provider)
     this.twilioAccountSid = process.env.TWILIO_ACCOUNT_SID;
     this.twilioAuthToken = process.env.TWILIO_AUTH_TOKEN;
     this.twilioFrom = process.env.TWILIO_WHATSAPP_FROM;
     
-    this.provider = process.env.WHATSAPP_PROVIDER || 'whatsapp_business'; // 'whatsapp_business' or 'twilio'
-    this.testMode = process.env.TEST_MODE === 'true' || !this.apiToken; // Enable test mode if no token
+    this.provider = process.env.WHATSAPP_PROVIDER || 'meta'; // 'meta' or 'twilio'
+    this.testMode = process.env.TEST_MODE === 'true' || !this.apiToken;
   }
 
+  // ==========================================
+  // MESSAGE SENDING
+  // ==========================================
+
   /**
-   * Send a WhatsApp message
-   * @param {string} to - Phone number in format: 1234567890 (without +)
+   * Send a text message
+   * @param {string} to - Phone number (with country code, no +)
    * @param {string} message - Message text
-   * @returns {Promise<Object>} - Response from WhatsApp API
    */
   async sendMessage(to, message) {
     try {
-      // Test mode - simulate sending
       if (this.testMode) {
-        console.log(`🧪 TEST MODE: Simulating message to ${to}`);
-        console.log(`   Message: ${message.substring(0, 50)}...`);
-        
-        // Simulate API delay
-        await new Promise(resolve => setTimeout(resolve, 500));
-        
-        // Return mock response
-        return {
-          success: true,
-          messageId: `test_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
-          provider: 'test_mode',
-          testMode: true
-        };
+        return this._simulateSend(to, message, 'text');
       }
 
       const phoneNumber = this.formatPhoneNumber(to);
       
       if (this.provider === 'twilio') {
         return await this.sendViaTwilio(phoneNumber, message);
-      } else {
-        return await this.sendViaWhatsAppBusiness(phoneNumber, message);
       }
+      
+      return await this._sendMetaMessage(phoneNumber, {
+        type: 'text',
+        text: { 
+          preview_url: true,
+          body: message 
+        }
+      });
     } catch (error) {
       console.error('WhatsApp send error:', error);
-      throw new Error(`Failed to send WhatsApp message: ${error.message}`);
+      throw new Error(`Failed to send message: ${error.message}`);
     }
   }
 
   /**
-   * Send via WhatsApp Business API
+   * Send a template message
+   * @param {string} to - Phone number
+   * @param {string} templateName - Template name
+   * @param {string} language - Language code (e.g., 'en')
+   * @param {Array} components - Template components with variable values
    */
-  async sendViaWhatsAppBusiness(to, message) {
-    const url = `${this.apiUrl}/${this.phoneNumberId}/messages`;
+  async sendTemplateMessage(to, templateName, language = 'en', components = []) {
+    try {
+      if (this.testMode) {
+        return this._simulateSend(to, `Template: ${templateName}`, 'template');
+      }
+
+      const phoneNumber = this.formatPhoneNumber(to);
+      
+      return await this._sendMetaMessage(phoneNumber, {
+        type: 'template',
+        template: {
+          name: templateName,
+          language: { code: language },
+          components: components
+        }
+      });
+    } catch (error) {
+      console.error('Template send error:', error);
+      throw new Error(`Failed to send template: ${error.message}`);
+    }
+  }
+
+  /**
+   * Send message via Meta Cloud API
+   */
+  async _sendMetaMessage(to, messageContent) {
+    const url = `${this.graphApiUrl}/${this.phoneNumberId}/messages`;
     
     const payload = {
       messaging_product: 'whatsapp',
       recipient_type: 'individual',
       to: to,
-      type: 'text',
-      text: {
-        preview_url: false,
-        body: message
-      }
+      ...messageContent
     };
 
     const response = await axios.post(url, payload, {
@@ -81,7 +112,8 @@ class WhatsAppService {
     return {
       success: true,
       messageId: response.data.messages[0].id,
-      provider: 'whatsapp_business'
+      provider: 'meta',
+      timestamp: new Date()
     };
   }
 
@@ -93,7 +125,7 @@ class WhatsAppService {
     
     const payload = new URLSearchParams({
       From: this.twilioFrom,
-      To: `whatsapp:${to}`,
+      To: `whatsapp:+${to}`,
       Body: message
     });
 
@@ -110,83 +142,436 @@ class WhatsAppService {
     return {
       success: true,
       messageId: response.data.sid,
-      provider: 'twilio'
+      provider: 'twilio',
+      timestamp: new Date()
     };
   }
 
   /**
-   * Format phone number (remove +, spaces, etc.)
+   * Simulate sending (test mode)
    */
-  formatPhoneNumber(phone) {
-    return phone.replace(/[+\s-()]/g, '');
+  _simulateSend(to, content, type) {
+    console.log(`🧪 TEST MODE: Simulating ${type} message to ${to}`);
+    console.log(`   Content: ${content.substring(0, 100)}...`);
+    
+    return {
+      success: true,
+      messageId: `test_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
+      provider: 'test_mode',
+      testMode: true,
+      timestamp: new Date()
+    };
   }
 
-  /**
-   * Verify webhook signature (for WhatsApp Business API)
-   */
-  verifyWebhookSignature(req) {
-    // Implement webhook verification logic
-    // This is a placeholder - implement based on your provider
-    return true;
-  }
+  // ==========================================
+  // TEMPLATE MANAGEMENT
+  // ==========================================
 
   /**
-   * Process incoming webhook message
+   * Create a message template
+   * @param {Object} template - Template object in Meta format
    */
-  async processIncomingMessage(webhookData) {
-    // Test mode - simulate incoming message
-    if (this.testMode) {
-      console.log('🧪 TEST MODE: Simulating incoming webhook');
+  async createTemplate(template) {
+    try {
+      if (this.testMode) {
+        console.log('🧪 TEST MODE: Simulating template creation');
+        return {
+          success: true,
+          templateId: `test_template_${Date.now()}`,
+          testMode: true
+        };
+      }
+
+      const url = `${this.graphApiUrl}/${this.businessAccountId}/message_templates`;
+      
+      const response = await axios.post(url, template, {
+        headers: {
+          'Authorization': `Bearer ${this.apiToken}`,
+          'Content-Type': 'application/json'
+        }
+      });
+
       return {
-        from: '1234567890',
-        body: 'Test message',
-        messageId: `test_${Date.now()}`
+        success: true,
+        templateId: response.data.id,
+        status: response.data.status
+      };
+    } catch (error) {
+      console.error('Create template error:', error.response?.data || error.message);
+      return {
+        success: false,
+        error: error.response?.data?.error?.message || error.message
       };
     }
+  }
 
-    // Extract message data based on provider
-    let messageData;
-    
-    if (this.provider === 'twilio') {
-      messageData = {
-        from: webhookData.From?.replace('whatsapp:', ''),
-        body: webhookData.Body,
-        messageId: webhookData.MessageSid
+  /**
+   * Get all templates from Meta
+   */
+  async getTemplates() {
+    try {
+      if (this.testMode) {
+        console.log('🧪 TEST MODE: Returning mock templates');
+        return {
+          success: true,
+          templates: [
+            {
+              id: 'test_1',
+              name: 'hello_world',
+              status: 'APPROVED',
+              category: 'UTILITY',
+              language: 'en',
+              components: [
+                { type: 'BODY', text: 'Hello {{1}}! Welcome to our service.' }
+              ]
+            }
+          ],
+          testMode: true
+        };
+      }
+
+      const url = `${this.graphApiUrl}/${this.businessAccountId}/message_templates`;
+      
+      const response = await axios.get(url, {
+        headers: {
+          'Authorization': `Bearer ${this.apiToken}`
+        },
+        params: {
+          limit: 100
+        }
+      });
+
+      return {
+        success: true,
+        templates: response.data.data || []
       };
-    } else {
-      // WhatsApp Business API format
+    } catch (error) {
+      console.error('Get templates error:', error.response?.data || error.message);
+      return {
+        success: false,
+        error: error.response?.data?.error?.message || error.message
+      };
+    }
+  }
+
+  /**
+   * Get template status
+   * @param {string} templateName - Template name
+   */
+  async getTemplateStatus(templateName) {
+    try {
+      if (this.testMode) {
+        return {
+          success: true,
+          template: {
+            name: templateName,
+            status: 'APPROVED'
+          },
+          testMode: true
+        };
+      }
+
+      const url = `${this.graphApiUrl}/${this.businessAccountId}/message_templates`;
+      
+      const response = await axios.get(url, {
+        headers: {
+          'Authorization': `Bearer ${this.apiToken}`
+        },
+        params: {
+          name: templateName
+        }
+      });
+
+      const template = response.data.data?.[0];
+      
+      return {
+        success: true,
+        template: template || null
+      };
+    } catch (error) {
+      console.error('Get template status error:', error.response?.data || error.message);
+      return {
+        success: false,
+        error: error.response?.data?.error?.message || error.message
+      };
+    }
+  }
+
+  /**
+   * Delete a template
+   * @param {string} templateName - Template name
+   */
+  async deleteTemplate(templateName) {
+    try {
+      if (this.testMode) {
+        console.log(`🧪 TEST MODE: Simulating template deletion: ${templateName}`);
+        return { success: true, testMode: true };
+      }
+
+      const url = `${this.graphApiUrl}/${this.businessAccountId}/message_templates`;
+      
+      await axios.delete(url, {
+        headers: {
+          'Authorization': `Bearer ${this.apiToken}`
+        },
+        params: {
+          name: templateName
+        }
+      });
+
+      return { success: true };
+    } catch (error) {
+      console.error('Delete template error:', error.response?.data || error.message);
+      return {
+        success: false,
+        error: error.response?.data?.error?.message || error.message
+      };
+    }
+  }
+
+  // ==========================================
+  // WEBHOOK HANDLING
+  // ==========================================
+
+  /**
+   * Verify webhook (for Meta challenge)
+   * @param {Object} query - Request query params
+   */
+  verifyWebhook(query) {
+    const mode = query['hub.mode'];
+    const token = query['hub.verify_token'];
+    const challenge = query['hub.challenge'];
+
+    if (mode === 'subscribe' && token === this.webhookVerifyToken) {
+      console.log('✅ Webhook verified');
+      return { success: true, challenge };
+    }
+
+    console.log('❌ Webhook verification failed');
+    return { success: false };
+  }
+
+  /**
+   * Verify webhook signature (security)
+   * @param {Buffer} payload - Raw request body
+   * @param {string} signature - X-Hub-Signature-256 header
+   */
+  verifyWebhookSignature(payload, signature) {
+    if (!this.appSecret || this.testMode) {
+      return true; // Skip in test mode
+    }
+
+    if (!signature) {
+      return false;
+    }
+
+    const expectedSignature = crypto
+      .createHmac('sha256', this.appSecret)
+      .update(payload)
+      .digest('hex');
+
+    const providedSignature = signature.replace('sha256=', '');
+    
+    return crypto.timingSafeEqual(
+      Buffer.from(expectedSignature),
+      Buffer.from(providedSignature)
+    );
+  }
+
+  /**
+   * Process incoming webhook data
+   * @param {Object} webhookData - Webhook payload
+   */
+  async processWebhook(webhookData) {
+    const results = {
+      messages: [],
+      statuses: []
+    };
+
+    try {
       const entry = webhookData.entry?.[0];
       const changes = entry?.changes?.[0];
       const value = changes?.value;
-      const message = value?.messages?.[0];
-      
-      messageData = {
-        from: message?.from,
-        body: message?.text?.body,
-        messageId: message?.id
-      };
+
+      if (!value) {
+        return results;
+      }
+
+      // Process incoming messages
+      if (value.messages) {
+        for (const message of value.messages) {
+          results.messages.push({
+            from: message.from,
+            messageId: message.id,
+            timestamp: new Date(parseInt(message.timestamp) * 1000),
+            type: message.type,
+            text: message.text?.body,
+            // Additional message types
+            image: message.image,
+            document: message.document,
+            audio: message.audio,
+            video: message.video,
+            location: message.location,
+            contacts: message.contacts,
+            interactive: message.interactive
+          });
+        }
+      }
+
+      // Process status updates
+      if (value.statuses) {
+        for (const status of value.statuses) {
+          const statusData = {
+            messageId: status.id,
+            status: status.status, // sent, delivered, read, failed
+            timestamp: new Date(parseInt(status.timestamp) * 1000),
+            recipientId: status.recipient_id
+          };
+
+          // Handle errors
+          if (status.errors) {
+            statusData.error = {
+              code: status.errors[0]?.code,
+              title: status.errors[0]?.title,
+              message: status.errors[0]?.message
+            };
+          }
+
+          results.statuses.push(statusData);
+
+          // Update message in database
+          await this.updateMessageStatus(
+            status.id,
+            status.status,
+            statusData.timestamp
+          );
+        }
+      }
+    } catch (error) {
+      console.error('Webhook processing error:', error);
     }
 
-    return messageData;
+    return results;
   }
 
   /**
-   * Update message status (for webhook callbacks)
+   * Update message status in database
    */
   async updateMessageStatus(messageId, status, timestamp) {
     try {
       const message = await Message.findOne({ whatsappMessageId: messageId });
+      
       if (message) {
         message.status = status;
-        if (status === 'delivered') {
-          message.deliveredAt = timestamp || new Date();
+        
+        if (status === 'sent') {
+          message.sentAt = timestamp;
+        } else if (status === 'delivered') {
+          message.deliveredAt = timestamp;
         } else if (status === 'read') {
-          message.readAt = timestamp || new Date();
+          message.readAt = timestamp;
+        } else if (status === 'failed') {
+          message.status = 'failed';
         }
+        
         await message.save();
+        console.log(`📬 Message ${messageId} status updated to: ${status}`);
       }
     } catch (error) {
       console.error('Error updating message status:', error);
+    }
+  }
+
+  // ==========================================
+  // UTILITY METHODS
+  // ==========================================
+
+  /**
+   * Format phone number (ensure correct format)
+   */
+  formatPhoneNumber(phone) {
+    // Remove all non-digit characters except leading +
+    let formatted = phone.replace(/[^\d+]/g, '');
+    
+    // Remove leading + if present
+    if (formatted.startsWith('+')) {
+      formatted = formatted.substring(1);
+    }
+    
+    return formatted;
+  }
+
+  /**
+   * Check if service is properly configured
+   */
+  isConfigured() {
+    if (this.testMode) {
+      return { configured: true, mode: 'test' };
+    }
+
+    if (this.provider === 'meta') {
+      return {
+        configured: !!(this.apiToken && this.phoneNumberId && this.businessAccountId),
+        mode: 'meta',
+        missing: [
+          !this.apiToken && 'WHATSAPP_API_TOKEN',
+          !this.phoneNumberId && 'WHATSAPP_PHONE_NUMBER_ID',
+          !this.businessAccountId && 'WHATSAPP_BUSINESS_ACCOUNT_ID'
+        ].filter(Boolean)
+      };
+    }
+
+    if (this.provider === 'twilio') {
+      return {
+        configured: !!(this.twilioAccountSid && this.twilioAuthToken && this.twilioFrom),
+        mode: 'twilio',
+        missing: [
+          !this.twilioAccountSid && 'TWILIO_ACCOUNT_SID',
+          !this.twilioAuthToken && 'TWILIO_AUTH_TOKEN',
+          !this.twilioFrom && 'TWILIO_WHATSAPP_FROM'
+        ].filter(Boolean)
+      };
+    }
+
+    return { configured: false, mode: 'unknown' };
+  }
+
+  /**
+   * Get account phone numbers
+   */
+  async getPhoneNumbers() {
+    try {
+      if (this.testMode) {
+        return {
+          success: true,
+          phoneNumbers: [
+            {
+              id: 'test_phone_1',
+              display_phone_number: '+1 555-123-4567',
+              verified_name: 'Test Business'
+            }
+          ],
+          testMode: true
+        };
+      }
+
+      const url = `${this.graphApiUrl}/${this.businessAccountId}/phone_numbers`;
+      
+      const response = await axios.get(url, {
+        headers: {
+          'Authorization': `Bearer ${this.apiToken}`
+        }
+      });
+
+      return {
+        success: true,
+        phoneNumbers: response.data.data || []
+      };
+    } catch (error) {
+      return {
+        success: false,
+        error: error.response?.data?.error?.message || error.message
+      };
     }
   }
 }

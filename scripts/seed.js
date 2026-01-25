@@ -9,6 +9,7 @@ const Tag = require('../models/Tag');
 const Broadcast = require('../models/Broadcast');
 const Message = require('../models/Message');
 const Ticket = require('../models/Ticket');
+const Template = require('../models/Template');
 
 // Connect to database
 const connectDB = async () => {
@@ -38,6 +39,7 @@ const seedData = async () => {
     await Broadcast.deleteMany({});
     await Message.deleteMany({});
     await Ticket.deleteMany({});
+    await Template.deleteMany({});
 
     // Create test user
     console.log('👤 Creating test user...');
@@ -312,6 +314,118 @@ const seedData = async () => {
     const tickets = await Ticket.insertMany(ticketData);
     console.log(`✅ Created ${tickets.length} tickets\n`);
 
+    // Create templates
+    console.log('📝 Creating message templates...');
+    const templates = await Template.insertMany([
+      {
+        name: 'welcome_message',
+        category: 'UTILITY',
+        language: 'en',
+        status: 'APPROVED',
+        components: {
+          header: { type: 'TEXT', text: 'Welcome!' },
+          body: {
+            text: 'Hello {{1}}! Welcome to our service. We\'re excited to have you on board. If you have any questions, feel free to reach out.',
+            variables: [{ index: 1, example: 'John' }]
+          },
+          footer: { text: 'Reply STOP to unsubscribe' }
+        },
+        stats: { sent: 150, delivered: 145, read: 120, failed: 5 },
+        createdBy: testUser._id
+      },
+      {
+        name: 'order_confirmation',
+        category: 'UTILITY',
+        language: 'en',
+        status: 'APPROVED',
+        components: {
+          header: { type: 'TEXT', text: 'Order Confirmed' },
+          body: {
+            text: 'Hi {{1}}, your order #{{2}} has been confirmed! Estimated delivery: {{3}}. Track your order at {{4}}',
+            variables: [
+              { index: 1, example: 'Sarah' },
+              { index: 2, example: 'ORD-12345' },
+              { index: 3, example: 'Tomorrow, 3-5 PM' },
+              { index: 4, example: 'https://track.example.com/12345' }
+            ]
+          },
+          footer: { text: 'Thank you for your purchase!' }
+        },
+        stats: { sent: 500, delivered: 490, read: 400, failed: 10 },
+        createdBy: testUser._id
+      },
+      {
+        name: 'promotion_offer',
+        category: 'MARKETING',
+        language: 'en',
+        status: 'APPROVED',
+        components: {
+          header: { type: 'TEXT', text: '🎉 Special Offer!' },
+          body: {
+            text: 'Hey {{1}}! Don\'t miss out on our exclusive {{2}}% discount! Use code {{3}} at checkout. Valid until {{4}}.',
+            variables: [
+              { index: 1, example: 'Mike' },
+              { index: 2, example: '20' },
+              { index: 3, example: 'SAVE20' },
+              { index: 4, example: 'Dec 31, 2024' }
+            ]
+          },
+          footer: { text: 'Reply STOP to opt-out' },
+          buttons: [
+            { type: 'URL', text: 'Shop Now', url: 'https://shop.example.com' }
+          ]
+        },
+        stats: { sent: 1000, delivered: 950, read: 600, failed: 50 },
+        createdBy: testUser._id
+      },
+      {
+        name: 'appointment_reminder',
+        category: 'UTILITY',
+        language: 'en',
+        status: 'PENDING',
+        components: {
+          body: {
+            text: 'Hi {{1}}, this is a reminder for your appointment on {{2}} at {{3}}. Please reply YES to confirm or NO to reschedule.',
+            variables: [
+              { index: 1, example: 'Lisa' },
+              { index: 2, example: 'Monday, Jan 15' },
+              { index: 3, example: '2:00 PM' }
+            ]
+          }
+        },
+        createdBy: testUser._id
+      },
+      {
+        name: 'otp_verification',
+        category: 'AUTHENTICATION',
+        language: 'en',
+        status: 'APPROVED',
+        components: {
+          body: {
+            text: 'Your verification code is {{1}}. This code expires in 10 minutes. Do not share this code with anyone.',
+            variables: [{ index: 1, example: '123456' }]
+          }
+        },
+        stats: { sent: 2000, delivered: 1980, read: 1900, failed: 20 },
+        createdBy: testUser._id
+      },
+      {
+        name: 'feedback_request',
+        category: 'MARKETING',
+        language: 'en',
+        status: 'REJECTED',
+        rejectionReason: 'Template content appears promotional but is categorized incorrectly',
+        components: {
+          body: {
+            text: 'Hi {{1}}, we\'d love to hear your feedback! How was your recent experience with us? Reply with a number 1-5.',
+            variables: [{ index: 1, example: 'Customer' }]
+          }
+        },
+        createdBy: testUser._id
+      }
+    ]);
+    console.log(`✅ Created ${templates.length} templates\n`);
+
     console.log('✨ Database seeding completed successfully!\n');
     console.log('📊 Summary:');
     console.log(`   - 1 user (admin@test.com / admin123)`);
@@ -319,7 +433,8 @@ const seedData = async () => {
     console.log(`   - ${contacts.length} contacts`);
     console.log(`   - ${broadcasts.length} broadcasts`);
     console.log(`   - ${messages.length} messages`);
-    console.log(`   - ${tickets.length} tickets\n`);
+    console.log(`   - ${tickets.length} tickets`);
+    console.log(`   - ${templates.length} templates\n`);
     console.log('🚀 You can now test the dashboard!');
     console.log('   Login with: admin@test.com / admin123\n');
 

@@ -12,4 +12,8 @@ router.delete('/:id', contactController.deleteContact);
 router.post('/:id/tags', contactController.addTagsToContact);
 router.delete('/:id/tags', contactController.removeTagsFromContact);
 
+// Opt-out management
+router.post('/:id/opt-out', contactController.optOutContact);
+router.post('/:id/opt-in', contactController.optInContact);
+
 module.exports = router;

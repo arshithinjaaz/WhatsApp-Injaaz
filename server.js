@@ -16,6 +16,13 @@ const tagRoutes = require('./routes/tags');
 const ticketRoutes = require('./routes/tickets');
 const analyticsRoutes = require('./routes/analytics');
 const messageRoutes = require('./routes/messages');
+const templateRoutes = require('./routes/templates');
+const webhookRoutes = require('./routes/webhook');
+const importRoutes = require('./routes/import');
+
+// Import services
+const queueService = require('./services/queueService');
+const schedulerService = require('./services/schedulerService');
 
 // Middleware
 app.use(helmet());
@@ -67,7 +74,10 @@ app.get('/', (req, res) => {
       tags: '/api/tags',
       tickets: '/api/tickets',
       analytics: '/api/analytics',
-      messages: '/api/messages'
+      messages: '/api/messages',
+      templates: '/api/templates',
+      webhook: '/api/webhook',
+      import: '/api/import'
     }
   });
 });
@@ -80,6 +90,9 @@ app.use('/api/tags', tagRoutes);
 app.use('/api/tickets', ticketRoutes);
 app.use('/api/analytics', analyticsRoutes);
 app.use('/api/messages', messageRoutes);
+app.use('/api/templates', templateRoutes);
+app.use('/api/webhook', webhookRoutes);
+app.use('/api/import', importRoutes);
 
 // Error handling middleware
 app.use((err, req, res, next) => {
@@ -100,9 +113,35 @@ app.use((req, res) => {
 });
 
 const PORT = process.env.PORT || 3000;
-app.listen(PORT, () => {
-  console.log(`🚀 Server running on port ${PORT}`);
-  console.log(`📱 WhatsApp Injaaz API ready`);
+
+// Initialize services and start server
+const startServer = async () => {
+  try {
+    // Initialize queue service
+    await queueService.initialize();
+    
+    // Start scheduler
+    schedulerService.start();
+
+    app.listen(PORT, () => {
+      console.log(`🚀 Server running on port ${PORT}`);
+      console.log(`📱 WhatsApp Injaaz API ready`);
+      console.log(`📊 Queue service: ${queueService.isConnected ? 'connected' : 'test mode'}`);
+    });
+  } catch (error) {
+    console.error('Failed to start server:', error);
+    process.exit(1);
+  }
+};
+
+// Graceful shutdown
+process.on('SIGTERM', async () => {
+  console.log('SIGTERM received, shutting down...');
+  schedulerService.stop();
+  await queueService.shutdown();
+  process.exit(0);
 });
+
+startServer();
 
 module.exports = app;
