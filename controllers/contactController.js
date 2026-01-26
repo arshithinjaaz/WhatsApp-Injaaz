@@ -1,8 +1,17 @@
+const mongoose = require('mongoose');
 const Contact = require('../models/Contact');
 const Tag = require('../models/Tag');
 
 exports.getContacts = async (req, res) => {
   try {
+    // Check if MongoDB is connected
+    if (mongoose.connection.readyState !== 1) {
+      return res.status(503).json({
+        success: false,
+        message: 'Database connection not available'
+      });
+    }
+
     const { tag, search, page = 1, limit = 20 } = req.query;
     const query = { createdBy: req.user._id };
 
@@ -37,9 +46,47 @@ exports.getContacts = async (req, res) => {
       }
     });
   } catch (error) {
+    console.error('Get contacts error:', error);
     res.status(500).json({
       success: false,
-      message: error.message
+      message: error.message || 'Failed to fetch contacts'
+    });
+  }
+};
+
+exports.getContact = async (req, res) => {
+  try {
+    // Check if MongoDB is connected
+    if (mongoose.connection.readyState !== 1) {
+      return res.status(503).json({
+        success: false,
+        message: 'Database connection not available'
+      });
+    }
+
+    const { id } = req.params;
+
+    const contact = await Contact.findOne({
+      _id: id,
+      createdBy: req.user._id
+    }).populate('tags', 'name color');
+
+    if (!contact) {
+      return res.status(404).json({
+        success: false,
+        message: 'Contact not found'
+      });
+    }
+
+    res.json({
+      success: true,
+      data: contact
+    });
+  } catch (error) {
+    console.error('Get contact error:', error);
+    res.status(500).json({
+      success: false,
+      message: error.message || 'Failed to fetch contact'
     });
   }
 };
@@ -74,9 +121,10 @@ exports.createContact = async (req, res) => {
       data: contact
     });
   } catch (error) {
+    console.error('Get contacts error:', error);
     res.status(500).json({
       success: false,
-      message: error.message
+      message: error.message || 'Failed to fetch contacts'
     });
   }
 };
@@ -112,9 +160,10 @@ exports.updateContact = async (req, res) => {
       data: contact
     });
   } catch (error) {
+    console.error('Get contacts error:', error);
     res.status(500).json({
       success: false,
-      message: error.message
+      message: error.message || 'Failed to fetch contacts'
     });
   }
 };
@@ -140,9 +189,10 @@ exports.deleteContact = async (req, res) => {
       message: 'Contact deleted successfully'
     });
   } catch (error) {
+    console.error('Get contacts error:', error);
     res.status(500).json({
       success: false,
-      message: error.message
+      message: error.message || 'Failed to fetch contacts'
     });
   }
 };
@@ -183,9 +233,10 @@ exports.addTagsToContact = async (req, res) => {
       data: contact
     });
   } catch (error) {
+    console.error('Get contacts error:', error);
     res.status(500).json({
       success: false,
-      message: error.message
+      message: error.message || 'Failed to fetch contacts'
     });
   }
 };
@@ -222,9 +273,10 @@ exports.removeTagsFromContact = async (req, res) => {
       data: contact
     });
   } catch (error) {
+    console.error('Get contacts error:', error);
     res.status(500).json({
       success: false,
-      message: error.message
+      message: error.message || 'Failed to fetch contacts'
     });
   }
 };
@@ -264,9 +316,10 @@ exports.optOutContact = async (req, res) => {
       data: contact
     });
   } catch (error) {
+    console.error('Get contacts error:', error);
     res.status(500).json({
       success: false,
-      message: error.message
+      message: error.message || 'Failed to fetch contacts'
     });
   }
 };
@@ -305,9 +358,10 @@ exports.optInContact = async (req, res) => {
       data: contact
     });
   } catch (error) {
+    console.error('Get contacts error:', error);
     res.status(500).json({
       success: false,
-      message: error.message
+      message: error.message || 'Failed to fetch contacts'
     });
   }
 };

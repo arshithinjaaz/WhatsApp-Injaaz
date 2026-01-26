@@ -1,6 +1,8 @@
-import { useState } from 'react'
-import { useQuery } from '@tanstack/react-query'
+import { useState, useEffect } from 'react'
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { useSearchParams } from 'react-router-dom'
 import { api } from '../services/api'
+import toast from 'react-hot-toast'
 import {
   Search,
   MoreVertical,
@@ -22,9 +24,22 @@ const WHATSAPP_LIGHT_GREEN = '#128c7e'
 const WHATSAPP_DARK_GREEN = '#054d44'
 
 export default function WhatsAppDashboard() {
+  const [searchParams] = useSearchParams()
   const [selectedChat, setSelectedChat] = useState(null)
   const [searchQuery, setSearchQuery] = useState('')
   const [showSidebar, setShowSidebar] = useState(true)
+
+  // Get contact ID from URL query parameter
+  const contactIdFromUrl = searchParams.get('contact')
+
+  // Fetch all contacts
+  const { data: contactsData } = useQuery({
+    queryKey: ['whatsapp-contacts'],
+    queryFn: async () => {
+      const response = await api.get('/contacts')
+      return response.data.data || []
+    },
+  })
 
   // Fetch all messages grouped by contact
   const { data: messagesData, isLoading } = useQuery({
@@ -35,36 +50,86 @@ export default function WhatsAppDashboard() {
     },
   })
 
-  // Group messages by contact/phone number
-  const conversations = messagesData ? (() => {
-    const grouped = {}
-    messagesData.forEach(msg => {
-      const key = msg.contact?._id || msg.phoneNumber
-      if (!grouped[key]) {
-        grouped[key] = {
-          contact: msg.contact || { name: msg.phoneNumber, phoneNumber: msg.phoneNumber },
-          phoneNumber: msg.phoneNumber,
+  // Auto-select contact from URL parameter
+  useEffect(() => {
+    if (contactIdFromUrl && !selectedChat) {
+      setSelectedChat(contactIdFromUrl)
+    }
+  }, [contactIdFromUrl, selectedChat])
+
+  // Create conversations from contacts and messages
+  const conversations = (() => {
+    const conversationsMap = new Map()
+    
+    // First, add all contacts (even without messages)
+    if (contactsData) {
+      contactsData.forEach(contact => {
+        conversationsMap.set(contact._id, {
+          contact: contact,
+          phoneNumber: contact.phoneNumber,
           messages: [],
           lastMessage: null,
-          unreadCount: 0
-        }
-      }
-      grouped[key].messages.push(msg)
-      if (!grouped[key].lastMessage || new Date(msg.createdAt) > new Date(grouped[key].lastMessage.createdAt)) {
-        grouped[key].lastMessage = msg
-      }
-      if ((msg.type === 'chatbot' || msg.type === 'manual') && msg.status !== 'read') {
-        grouped[key].unreadCount++
-      }
-    })
+          unreadCount: 0,
+          hasMessages: false
+        })
+      })
+    }
     
-    return Object.values(grouped)
+    // Then, add messages and update conversations
+    if (messagesData) {
+      messagesData.forEach(msg => {
+        const contactId = msg.contact?._id || msg.phoneNumber
+        let conversation = conversationsMap.get(contactId)
+        
+        if (!conversation) {
+          // Create conversation for contact not in contacts list
+          conversation = {
+            contact: msg.contact || { name: msg.phoneNumber, phoneNumber: msg.phoneNumber },
+            phoneNumber: msg.phoneNumber,
+            messages: [],
+            lastMessage: null,
+            unreadCount: 0,
+            hasMessages: true
+          }
+          conversationsMap.set(contactId, conversation)
+        }
+        
+        conversation.messages.push(msg)
+        conversation.hasMessages = true
+        
+        if (!conversation.lastMessage || new Date(msg.createdAt) > new Date(conversation.lastMessage.createdAt)) {
+          conversation.lastMessage = msg
+        }
+        
+        if ((msg.type === 'chatbot' || msg.type === 'manual') && msg.status !== 'read') {
+          conversation.unreadCount++
+        }
+      })
+    }
+    
+    // Convert to array and sort
+    const conversationsArray = Array.from(conversationsMap.values())
       .map(conv => ({
         ...conv,
         messages: conv.messages.sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt))
       }))
-      .sort((a, b) => new Date(b.lastMessage.createdAt) - new Date(a.lastMessage.createdAt))
-  })() : []
+      .sort((a, b) => {
+        // Sort by: has messages first, then by last message time
+        if (a.hasMessages && !b.hasMessages) return -1
+        if (!a.hasMessages && b.hasMessages) return 1
+        if (a.lastMessage && b.lastMessage) {
+          return new Date(b.lastMessage.createdAt) - new Date(a.lastMessage.createdAt)
+        }
+        if (a.lastMessage) return -1
+        if (b.lastMessage) return 1
+        // Sort by contact name if no messages
+        const nameA = a.contact?.name || a.phoneNumber || ''
+        const nameB = b.contact?.name || b.phoneNumber || ''
+        return nameA.localeCompare(nameB)
+      })
+    
+    return conversationsArray
+  })()
 
   // Filter conversations by search
   const filteredConversations = conversations.filter(conv => {
@@ -74,10 +139,17 @@ export default function WhatsAppDashboard() {
     return name.toLowerCase().includes(query) || phone.includes(query)
   })
 
+  // Get selected conversation
+  const selectedConversation = selectedChat
+    ? conversations.find(c => {
+        const contactId = c.contact?._id?.toString() || c.contact?._id
+        const phone = c.phoneNumber
+        return contactId === selectedChat || phone === selectedChat
+      })
+    : null
+
   // Get messages for selected chat
-  const selectedChatMessages = selectedChat
-    ? conversations.find(c => (c.contact?._id || c.phoneNumber) === selectedChat)?.messages || []
-    : []
+  const selectedChatMessages = selectedConversation?.messages || []
 
   const formatTime = (date) => {
     if (isToday(date)) {
@@ -159,22 +231,28 @@ export default function WhatsAppDashboard() {
           {/* Conversations List */}
           <div className="flex-1 overflow-y-auto">
             {filteredConversations.length === 0 ? (
-              <div className="flex flex-col items-center justify-center h-full text-gray-500">
+              <div className="flex flex-col items-center justify-center h-full text-gray-500 p-4">
                 <div className="text-center">
-                  <p className="text-lg mb-2">No conversations</p>
-                  <p className="text-sm">Start a new chat to begin messaging</p>
+                  <p className="text-lg mb-2">No contacts found</p>
+                  <p className="text-sm">
+                    {searchQuery 
+                      ? `No contacts match "${searchQuery}"` 
+                      : 'No contacts available. Add contacts from the Contacts page.'}
+                  </p>
                 </div>
               </div>
             ) : (
               filteredConversations.map((conversation) => {
-                const isSelected = selectedChat === (conversation.contact?._id || conversation.phoneNumber)
+                const contactId = conversation.contact?._id?.toString() || conversation.contact?._id
+                const conversationKey = contactId || conversation.phoneNumber
+                const isSelected = selectedChat === contactId || selectedChat === conversation.phoneNumber
                 const lastMsg = conversation.lastMessage
                 const displayName = conversation.contact?.name || conversation.phoneNumber
                 
                 return (
                   <div
-                    key={conversation.contact?._id || conversation.phoneNumber}
-                    onClick={() => setSelectedChat(conversation.contact?._id || conversation.phoneNumber)}
+                    key={conversationKey}
+                    onClick={() => setSelectedChat(contactId || conversation.phoneNumber)}
                     className={`flex items-center px-4 py-3 cursor-pointer hover:bg-gray-100 border-b border-gray-100 ${
                       isSelected ? 'bg-gray-100' : 'bg-white'
                     }`}
@@ -193,7 +271,7 @@ export default function WhatsAppDashboard() {
                       </div>
                       <div className="flex items-center justify-between">
                         <p className="text-sm text-gray-600 truncate">
-                          {lastMsg ? lastMsg.message : 'No messages'}
+                          {lastMsg ? lastMsg.message : conversation.hasMessages ? 'No messages' : 'Tap to start chatting'}
                         </p>
                         {conversation.unreadCount > 0 && (
                           <span className="ml-2 bg-[#075e54] text-white text-xs font-semibold rounded-full px-2 py-0.5 flex-shrink-0 min-w-[20px] text-center">
@@ -230,11 +308,11 @@ export default function WhatsAppDashboard() {
                     <ArrowLeft className="w-5 h-5" />
                   </button>
                   <div className="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center text-white font-semibold">
-                    {selectedChatMessages[0]?.contact?.name?.charAt(0) || selectedChatMessages[0]?.phoneNumber?.charAt(0) || 'U'}
+                    {selectedConversation?.contact?.name?.charAt(0) || selectedConversation?.phoneNumber?.charAt(0) || 'U'}
                   </div>
                   <div>
                     <h3 className="font-semibold">
-                      {selectedChatMessages[0]?.contact?.name || selectedChatMessages[0]?.phoneNumber || 'Unknown'}
+                      {selectedConversation?.contact?.name || selectedConversation?.phoneNumber || 'Unknown'}
                     </h3>
                     <p className="text-xs text-white/80">Click here for contact info</p>
                   </div>
@@ -304,28 +382,89 @@ export default function WhatsAppDashboard() {
               </div>
 
               {/* Message Input */}
-              <div className="bg-gray-50 px-4 py-3 border-t border-gray-200">
-                <div className="flex items-center space-x-2">
-                  <button className="p-2 hover:bg-gray-200 rounded-full text-gray-600">
-                    <Smile className="w-6 h-6" />
-                  </button>
-                  <button className="p-2 hover:bg-gray-200 rounded-full text-gray-600">
-                    <Paperclip className="w-6 h-6" />
-                  </button>
-                  <input
-                    type="text"
-                    placeholder="Type a message"
-                    className="flex-1 px-4 py-2 bg-white border border-gray-300 rounded-full text-sm focus:outline-none focus:border-[#075e54]"
-                  />
-                  <button className="p-2 bg-[#075e54] text-white rounded-full hover:bg-[#054d44]">
-                    <Send className="w-5 h-5" />
-                  </button>
-                </div>
-              </div>
+              <MessageInputComponent 
+                contactId={selectedConversation?.contact?._id}
+                phoneNumber={selectedConversation?.phoneNumber || selectedConversation?.contact?.phoneNumber}
+              />
             </>
           )}
         </div>
       </div>
+    </div>
+  )
+}
+
+// Message Input Component
+function MessageInputComponent({ contactId, phoneNumber }) {
+  const [message, setMessage] = useState('')
+  const queryClient = useQueryClient()
+
+  const sendMessageMutation = useMutation({
+    mutationFn: async (text) => {
+      if (!phoneNumber) {
+        throw new Error('Phone number is required')
+      }
+      
+      // Send message via API
+      const response = await api.post('/messages/send', {
+        phoneNumber: phoneNumber,
+        message: text,
+        contactId: contactId,
+        type: 'manual'
+      })
+      return response.data
+    },
+    onSuccess: () => {
+      setMessage('')
+      queryClient.invalidateQueries(['whatsapp-messages'])
+      queryClient.invalidateQueries(['whatsapp-contacts'])
+      toast.success('Message sent successfully')
+    },
+    onError: (error) => {
+      const errorMessage = error.response?.data?.message || error.message || 'Failed to send message'
+      console.error('❌ Send message error:', error.response?.data || error)
+      toast.error(errorMessage)
+    },
+  })
+
+  const handleSend = (e) => {
+    e.preventDefault()
+    if (!message.trim() || !phoneNumber) return
+    
+    sendMessageMutation.mutate(message.trim())
+  }
+
+  return (
+    <div className="bg-gray-50 px-4 py-3 border-t border-gray-200">
+      <form onSubmit={handleSend} className="flex items-center space-x-2">
+        <button 
+          type="button"
+          className="p-2 hover:bg-gray-200 rounded-full text-gray-600"
+        >
+          <Smile className="w-6 h-6" />
+        </button>
+        <button 
+          type="button"
+          className="p-2 hover:bg-gray-200 rounded-full text-gray-600"
+        >
+          <Paperclip className="w-6 h-6" />
+        </button>
+        <input
+          type="text"
+          value={message}
+          onChange={(e) => setMessage(e.target.value)}
+          placeholder="Type a message"
+          className="flex-1 px-4 py-2 bg-white border border-gray-300 rounded-full text-sm focus:outline-none focus:border-[#075e54]"
+          disabled={sendMessageMutation.isPending || !phoneNumber}
+        />
+        <button 
+          type="submit"
+          disabled={!message.trim() || sendMessageMutation.isPending || !phoneNumber}
+          className="p-2 bg-[#075e54] text-white rounded-full hover:bg-[#054d44] disabled:opacity-50 disabled:cursor-not-allowed"
+        >
+          <Send className="w-5 h-5" />
+        </button>
+      </form>
     </div>
   )
 }

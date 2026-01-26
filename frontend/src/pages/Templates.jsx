@@ -125,6 +125,22 @@ export default function Templates() {
     }
   })
 
+  // Check status mutation
+  const checkStatusMutation = useMutation({
+    mutationFn: (id) => templateApi.checkStatus(id),
+    onSuccess: (response) => {
+      queryClient.invalidateQueries(['templates'])
+      if (response.data?.statusChanged) {
+        toast.success('Template status updated!')
+      } else {
+        toast.success('Status checked (no changes)')
+      }
+    },
+    onError: (error) => {
+      toast.error(error.response?.data?.message || 'Failed to check template status')
+    }
+  })
+
   const templates = data?.data || []
 
   return (
@@ -222,8 +238,10 @@ export default function Templates() {
               onEdit={() => setEditingTemplate(template)}
               onDelete={() => setDeleteTemplate(template)}
               onSubmit={() => submitMutation.mutate(template._id)}
+              onCheckStatus={() => checkStatusMutation.mutate(template._id)}
               onPreview={() => setPreviewTemplate(template)}
               isSubmitting={submitMutation.isPending}
+              isCheckingStatus={checkStatusMutation.isPending}
             />
           ))}
         </div>
@@ -272,7 +290,7 @@ export default function Templates() {
 }
 
 // Template Card Component
-function TemplateCard({ template, onEdit, onDelete, onSubmit, onPreview, isSubmitting }) {
+function TemplateCard({ template, onEdit, onDelete, onSubmit, onCheckStatus, onPreview, isSubmitting, isCheckingStatus }) {
   const statusConfig = STATUS_CONFIG[template.status] || STATUS_CONFIG.DRAFT
   const StatusIcon = statusConfig.icon
 
@@ -316,6 +334,20 @@ function TemplateCard({ template, onEdit, onDelete, onSubmit, onPreview, isSubmi
       {template.status === 'REJECTED' && template.rejectionReason && (
         <div className="mb-4 p-2 bg-red-50 rounded text-xs text-red-700">
           <strong>Rejection reason:</strong> {template.rejectionReason}
+        </div>
+      )}
+
+      {/* Meta Template ID & Last Synced */}
+      {template.metaTemplateId && (
+        <div className="mb-4 p-2 bg-blue-50 rounded text-xs text-blue-700">
+          <div className="flex items-center justify-between">
+            <span><strong>Meta ID:</strong> {template.metaTemplateId}</span>
+            {template.lastSyncedAt && (
+              <span className="text-blue-600">
+                Last synced: {new Date(template.lastSyncedAt).toLocaleString()}
+              </span>
+            )}
+          </div>
         </div>
       )}
 
@@ -369,16 +401,29 @@ function TemplateCard({ template, onEdit, onDelete, onSubmit, onPreview, isSubmi
           </button>
         </div>
         
-        {['DRAFT', 'REJECTED'].includes(template.status) && (
-          <button
-            onClick={onSubmit}
-            disabled={isSubmitting}
-            className="btn btn-primary btn-sm flex items-center gap-1"
-          >
-            <Send className="w-3 h-3" />
-            Submit for Approval
-          </button>
-        )}
+        <div className="flex items-center gap-2">
+          {['PENDING', 'APPROVED', 'REJECTED', 'PAUSED'].includes(template.status) && template.metaTemplateId && (
+            <button
+              onClick={onCheckStatus}
+              disabled={isCheckingStatus}
+              className="btn btn-secondary btn-sm flex items-center gap-1"
+              title="Check latest status from Meta"
+            >
+              <RefreshCw className={`w-3 h-3 ${isCheckingStatus ? 'animate-spin' : ''}`} />
+              Check Status
+            </button>
+          )}
+          {['DRAFT', 'REJECTED'].includes(template.status) && (
+            <button
+              onClick={onSubmit}
+              disabled={isSubmitting}
+              className="btn btn-primary btn-sm flex items-center gap-1"
+            >
+              <Send className="w-3 h-3" />
+              Submit for Approval
+            </button>
+          )}
+        </div>
       </div>
     </div>
   )

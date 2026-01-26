@@ -1,3 +1,4 @@
+const mongoose = require('mongoose');
 const Broadcast = require('../models/Broadcast');
 const Contact = require('../models/Contact');
 const Message = require('../models/Message');
@@ -252,6 +253,14 @@ function buildTemplateComponents(template, variables = {}, contact) {
 
 exports.getBroadcastHistory = async (req, res) => {
   try {
+    // Check if MongoDB is connected
+    if (mongoose.connection.readyState !== 1) {
+      return res.status(503).json({
+        success: false,
+        message: 'Database connection not available'
+      });
+    }
+
     const { page = 1, limit = 20 } = req.query;
 
     const broadcasts = await Broadcast.find({ createdBy: req.user._id })
@@ -274,15 +283,24 @@ exports.getBroadcastHistory = async (req, res) => {
       }
     });
   } catch (error) {
+    console.error('Get broadcast history error:', error);
     res.status(500).json({
       success: false,
-      message: error.message
+      message: error.message || 'Failed to fetch broadcast history'
     });
   }
 };
 
 exports.getBroadcastDetails = async (req, res) => {
   try {
+    // Check if MongoDB is connected
+    if (mongoose.connection.readyState !== 1) {
+      return res.status(503).json({
+        success: false,
+        message: 'Database connection not available'
+      });
+    }
+
     const { id } = req.params;
 
     const broadcast = await Broadcast.findOne({
@@ -312,9 +330,10 @@ exports.getBroadcastDetails = async (req, res) => {
       }
     });
   } catch (error) {
+    console.error('Get broadcast details error:', error);
     res.status(500).json({
       success: false,
-      message: error.message
+      message: error.message || 'Failed to fetch broadcast details'
     });
   }
 };

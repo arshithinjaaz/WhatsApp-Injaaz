@@ -25,16 +25,16 @@ export default function InitialDashboard() {
     queryFn: async () => {
       const [contactsRes, broadcastsRes, messagesRes, ticketsRes] = await Promise.all([
         api.get('/contacts'),
-        api.get('/broadcast'),
-        api.get('/messages'),
-        api.get('/tickets')
+        api.get('/broadcast/history?limit=1'),
+        api.get('/messages?limit=1'),
+        api.get('/tickets?limit=1')
       ])
       
       return {
-        contacts: contactsRes.data.data?.length || 0,
-        broadcasts: broadcastsRes.data.data?.length || 0,
-        messages: messagesRes.data.data?.length || 0,
-        tickets: ticketsRes.data.data?.length || 0,
+        contacts: contactsRes.data.pagination?.total || contactsRes.data.data?.length || 0,
+        broadcasts: broadcastsRes.data.pagination?.total || broadcastsRes.data.data?.length || 0,
+        messages: messagesRes.data.pagination?.total || messagesRes.data.data?.length || 0,
+        tickets: ticketsRes.data.pagination?.total || ticketsRes.data.data?.length || 0,
       }
     },
   })
@@ -44,7 +44,7 @@ export default function InitialDashboard() {
     queryKey: ['recent-activity'],
     queryFn: async () => {
       const [broadcastsRes, messagesRes] = await Promise.all([
-        api.get('/broadcast?limit=5'),
+        api.get('/broadcast/history?limit=5'),
         api.get('/messages?limit=5')
       ])
       

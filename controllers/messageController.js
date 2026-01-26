@@ -1,7 +1,18 @@
+const mongoose = require('mongoose');
 const Message = require('../models/Message');
+const Contact = require('../models/Contact');
+const whatsappService = require('../services/whatsappService');
 
 exports.getMessages = async (req, res) => {
   try {
+    // Check if MongoDB is connected
+    if (mongoose.connection.readyState !== 1) {
+      return res.status(503).json({
+        success: false,
+        message: 'Database connection not available'
+      });
+    }
+
     const { page = 1, limit = 50, status, type } = req.query;
     const query = { createdBy: req.user._id };
 
@@ -32,15 +43,23 @@ exports.getMessages = async (req, res) => {
       }
     });
   } catch (error) {
+    console.error('Get messages error:', error);
     res.status(500).json({
       success: false,
-      message: error.message
+      message: error.message || 'Failed to fetch messages'
     });
   }
 };
 
 exports.getMessage = async (req, res) => {
   try {
+    // Check if MongoDB is connected
+    if (mongoose.connection.readyState !== 1) {
+      return res.status(503).json({
+        success: false,
+        message: 'Database connection not available'
+      });
+    }
     const { id } = req.params;
 
     const message = await Message.findOne({
@@ -60,9 +79,136 @@ exports.getMessage = async (req, res) => {
       data: message
     });
   } catch (error) {
+    console.error('Get message error:', error);
     res.status(500).json({
       success: false,
-      message: error.message
+      message: error.message || 'Failed to fetch message'
+    });
+  }
+};
+
+exports.sendMessage = async (req, res) => {
+  try {
+    // Check if MongoDB is connected
+    if (mongoose.connection.readyState !== 1) {
+      return res.status(503).json({
+        success: false,
+        message: 'Database connection not available'
+      });
+    }
+
+    const { phoneNumber, message, contactId, type = 'manual' } = req.body;
+
+    console.log('📤 Send message request:', { phoneNumber, message, contactId, type, userId: req.user._id });
+
+    if (!phoneNumber || !message) {
+      return res.status(400).json({
+        success: false,
+        message: 'Phone number and message are required'
+      });
+    }
+
+    // Get or create contact
+    let contact = null;
+    if (contactId) {
+      contact = await Contact.findOne({ 
+        _id: contactId,
+        createdBy: req.user._id 
+      });
+      console.log('🔍 Contact lookup by ID:', contactId, contact ? 'Found' : 'Not found');
+    } else {
+      contact = await Contact.findOne({ 
+        phoneNumber,
+        createdBy: req.user._id 
+      });
+      console.log('🔍 Contact lookup by phone:', phoneNumber, contact ? 'Found' : 'Not found');
+    }
+
+    if (!contact) {
+      console.error('❌ Contact not found for user:', req.user._id);
+      return res.status(404).json({
+        success: false,
+        message: 'Contact not found. Please create the contact first.'
+      });
+    }
+
+    // Check if contact is opted out
+    if (contact.optedOut) {
+      return res.status(400).json({
+        success: false,
+        message: 'This contact has opted out of receiving messages'
+      });
+    }
+
+    // Send message via WhatsApp service
+    let result;
+    try {
+      console.log('📱 Sending message via WhatsApp service...');
+      result = await whatsappService.sendMessage(phoneNumber, message);
+      console.log('✅ WhatsApp service response:', result);
+    } catch (error) {
+      console.error('❌ WhatsApp service error:', error.message);
+      console.error('Error stack:', error.stack);
+      
+      // Save failed message
+      const failedMessage = await Message.create({
+        contact: contact._id,
+        phoneNumber: phoneNumber,
+        message: message,
+        type: type,
+        status: 'failed',
+        error: error.message || 'Failed to send message',
+        createdBy: req.user._id
+      });
+
+      return res.status(400).json({
+        success: false,
+        message: error.message || 'Failed to send message',
+        data: failedMessage
+      });
+    }
+
+    if (result && result.success) {
+      // Save message to database
+      const savedMessage = await Message.create({
+        contact: contact._id,
+        phoneNumber: phoneNumber,
+        message: message,
+        type: type,
+        status: 'sent',
+        whatsappMessageId: result.messageId,
+        sentAt: new Date(),
+        createdBy: req.user._id
+      });
+
+      res.json({
+        success: true,
+        message: 'Message sent successfully',
+        data: savedMessage
+      });
+    } else {
+      // Save failed message
+      const failedMessage = await Message.create({
+        contact: contact._id,
+        phoneNumber: phoneNumber,
+        message: message,
+        type: type,
+        status: 'failed',
+        error: result?.error || 'Failed to send message',
+        createdBy: req.user._id
+      });
+
+      res.status(400).json({
+        success: false,
+        message: result?.error || 'Failed to send message',
+        data: failedMessage
+      });
+    }
+  } catch (error) {
+    console.error('Send message error:', error);
+    res.status(500).json({
+      success: false,
+      message: error.message || 'Failed to send message'
     });
   }
 };

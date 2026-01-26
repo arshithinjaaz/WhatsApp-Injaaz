@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { useNavigate } from 'react-router-dom'
 import { api } from '../services/api'
-import { Plus, Tag, Edit, Trash2, Download, Users, Upload } from 'lucide-react'
+import { Plus, Tag, Edit, Trash2, Download, Users, Upload, MessageSquare } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { TableSkeleton, StatCardSkeleton } from '../components/LoadingSkeleton'
 import EmptyState from '../components/EmptyState'
@@ -14,9 +15,12 @@ import ContactImport from '../components/ContactImport'
 const ITEMS_PER_PAGE = 10
 
 export default function Contacts() {
+  const navigate = useNavigate()
   const [search, setSearch] = useState('')
   const [selectedTag, setSelectedTag] = useState('')
   const [showCreateModal, setShowCreateModal] = useState(false)
+  const [showEditModal, setShowEditModal] = useState(false)
+  const [editingContact, setEditingContact] = useState(null)
   const [showImportModal, setShowImportModal] = useState(false)
   const [deleteConfirm, setDeleteConfirm] = useState(null)
   const [currentPage, setCurrentPage] = useState(1)
@@ -55,6 +59,11 @@ export default function Contacts() {
       setDeleteConfirm(null)
     },
   })
+
+  const handleEdit = (contact) => {
+    setEditingContact(contact)
+    setShowEditModal(true)
+  }
 
   const handleDelete = (contact) => {
     setDeleteConfirm({
@@ -235,7 +244,16 @@ export default function Contacts() {
                 <tbody>
                   {contacts.map((contact) => (
                     <tr key={contact._id} className="border-b border-gray-100 hover:bg-gray-50 transition-colors">
-                      <td className="py-3 px-4 font-medium text-gray-900">{contact.name}</td>
+                      <td 
+                        className="py-3 px-4 font-medium text-gray-900 cursor-pointer"
+                        onClick={() => navigate(`/home/whatsapp?contact=${contact._id}`)}
+                        title="Click to message this contact"
+                      >
+                        <div className="flex items-center space-x-2">
+                          <span>{contact.name}</span>
+                          <MessageSquare className="w-4 h-4 text-gray-400 opacity-0 group-hover:opacity-100" />
+                        </div>
+                      </td>
                       <td className="py-3 px-4 text-gray-600">{contact.phoneNumber}</td>
                       <td className="py-3 px-4 text-gray-600">{contact.email || '-'}</td>
                       <td className="py-3 px-4">
@@ -269,13 +287,20 @@ export default function Contacts() {
                       <td className="py-3 px-4">
                         <div className="flex items-center justify-end space-x-2">
                           <button 
+                            onClick={(e) => {
+                              e.stopPropagation()
+                              handleEdit(contact)
+                            }}
                             className="p-2 text-gray-600 hover:text-primary-600 transition-colors"
                             title="Edit contact"
                           >
                             <Edit className="w-4 h-4" />
                           </button>
                           <button
-                            onClick={() => handleDelete(contact)}
+                            onClick={(e) => {
+                              e.stopPropagation()
+                              handleDelete(contact)
+                            }}
                             className="p-2 text-gray-600 hover:text-red-600 transition-colors"
                             title="Delete contact"
                           >
@@ -317,6 +342,18 @@ export default function Contacts() {
       {showCreateModal && (
         <CreateContactModal
           onClose={() => setShowCreateModal(false)}
+          tags={tagsData || []}
+        />
+      )}
+
+      {/* Edit Contact Modal */}
+      {showEditModal && editingContact && (
+        <EditContactModal
+          contact={editingContact}
+          onClose={() => {
+            setShowEditModal(false)
+            setEditingContact(null)
+          }}
           tags={tagsData || []}
         />
       )}
@@ -494,6 +531,211 @@ function CreateContactModal({ onClose, tags }) {
               disabled={createMutation.isPending || Object.keys(errors).length > 0}
             >
               {createMutation.isPending ? 'Creating...' : 'Create Contact'}
+            </button>
+            <button
+              type="button"
+              onClick={onClose}
+              className="flex-1 btn btn-secondary"
+            >
+              Cancel
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  )
+}
+
+function EditContactModal({ contact, onClose, tags }) {
+  const [formData, setFormData] = useState({
+    name: contact.name || '',
+    phoneNumber: contact.phoneNumber || '',
+    email: contact.email || '',
+    tags: contact.tags?.map(t => t._id || t) || [],
+    isActive: contact.isActive !== undefined ? contact.isActive : true,
+  })
+  const [errors, setErrors] = useState({})
+  const queryClient = useQueryClient()
+
+  const validateField = (name, value) => {
+    const newErrors = { ...errors }
+    
+    switch (name) {
+      case 'name':
+        if (!value.trim()) {
+          newErrors.name = 'Name is required'
+        } else if (value.trim().length < 2) {
+          newErrors.name = 'Name must be at least 2 characters'
+        } else {
+          delete newErrors.name
+        }
+        break
+      case 'phoneNumber':
+        if (!value.trim()) {
+          newErrors.phoneNumber = 'Phone number is required'
+        } else if (!/^[0-9+\s-()]+$/.test(value)) {
+          newErrors.phoneNumber = 'Invalid phone number format'
+        } else {
+          delete newErrors.phoneNumber
+        }
+        break
+      case 'email':
+        if (value && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) {
+          newErrors.email = 'Invalid email format'
+        } else {
+          delete newErrors.email
+        }
+        break
+    }
+    
+    setErrors(newErrors)
+  }
+
+  const handleChange = (e) => {
+    const { name, value, type, checked } = e.target
+    setFormData({ 
+      ...formData, 
+      [name]: type === 'checkbox' ? checked : value 
+    })
+    if (type !== 'checkbox') {
+      validateField(name, value)
+    }
+  }
+
+  const updateMutation = useMutation({
+    mutationFn: (data) => api.put(`/contacts/${contact._id}`, data),
+    onSuccess: () => {
+      queryClient.invalidateQueries(['contacts'])
+      toast.success('Contact updated successfully')
+      onClose()
+    },
+    onError: (error) => toast.error(error.response?.data?.message || 'Failed to update contact'),
+  })
+
+  const handleSubmit = (e) => {
+    e.preventDefault()
+    
+    // Validate all fields
+    validateField('name', formData.name)
+    validateField('phoneNumber', formData.phoneNumber)
+    if (formData.email) {
+      validateField('email', formData.email)
+    }
+
+    // Check if there are any errors
+    if (Object.keys(errors).length > 0) {
+      return
+    }
+
+    updateMutation.mutate(formData)
+  }
+
+  return (
+    <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+      <div className="bg-white rounded-xl shadow-xl max-w-md w-full p-6">
+        <h2 className="text-xl font-bold text-gray-900 mb-6">Edit Contact</h2>
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-2">
+              Name <span className="text-red-500">*</span>
+            </label>
+            <input
+              type="text"
+              name="name"
+              required
+              value={formData.name}
+              onChange={handleChange}
+              onBlur={(e) => validateField('name', e.target.value)}
+              className={`input ${errors.name ? 'border-red-500 focus:ring-red-500' : ''}`}
+              placeholder="Enter contact name"
+            />
+            {errors.name && (
+              <p className="mt-1 text-sm text-red-600">{errors.name}</p>
+            )}
+          </div>
+          
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-2">
+              Phone Number <span className="text-red-500">*</span>
+            </label>
+            <input
+              type="tel"
+              name="phoneNumber"
+              required
+              value={formData.phoneNumber}
+              onChange={handleChange}
+              onBlur={(e) => validateField('phoneNumber', e.target.value)}
+              className={`input ${errors.phoneNumber ? 'border-red-500 focus:ring-red-500' : ''}`}
+              placeholder="Enter phone number"
+            />
+            {errors.phoneNumber && (
+              <p className="mt-1 text-sm text-red-600">{errors.phoneNumber}</p>
+            )}
+          </div>
+          
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-2">
+              Email
+            </label>
+            <input
+              type="email"
+              name="email"
+              value={formData.email}
+              onChange={handleChange}
+              onBlur={(e) => validateField('email', e.target.value)}
+              className={`input ${errors.email ? 'border-red-500 focus:ring-red-500' : ''}`}
+              placeholder="Enter email address (optional)"
+            />
+            {errors.email && (
+              <p className="mt-1 text-sm text-red-600">{errors.email}</p>
+            )}
+          </div>
+          
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-2">
+              Tags
+            </label>
+            <select
+              multiple
+              value={formData.tags}
+              onChange={(e) =>
+                setFormData({
+                  ...formData,
+                  tags: Array.from(e.target.selectedOptions, (option) => option.value),
+                })
+              }
+              className="input min-h-[100px]"
+            >
+              {tags.map((tag) => (
+                <option key={tag._id} value={tag._id}>
+                  {tag.name}
+                </option>
+              ))}
+            </select>
+            <p className="mt-1 text-xs text-gray-500">Hold Ctrl/Cmd to select multiple tags</p>
+          </div>
+
+          <div className="flex items-center">
+            <input
+              type="checkbox"
+              name="isActive"
+              id="isActive"
+              checked={formData.isActive}
+              onChange={handleChange}
+              className="w-4 h-4 text-primary-600 border-gray-300 rounded focus:ring-primary-500"
+            />
+            <label htmlFor="isActive" className="ml-2 text-sm font-medium text-gray-700">
+              Active Contact
+            </label>
+          </div>
+          
+          <div className="flex space-x-3 pt-4">
+            <button 
+              type="submit" 
+              className="flex-1 btn btn-primary" 
+              disabled={updateMutation.isPending || Object.keys(errors).length > 0}
+            >
+              {updateMutation.isPending ? 'Updating...' : 'Update Contact'}
             </button>
             <button
               type="button"

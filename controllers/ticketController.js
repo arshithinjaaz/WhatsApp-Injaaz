@@ -1,8 +1,17 @@
+const mongoose = require('mongoose');
 const Ticket = require('../models/Ticket');
 const Contact = require('../models/Contact');
 
 exports.getTickets = async (req, res) => {
   try {
+    // Check if MongoDB is connected
+    if (mongoose.connection.readyState !== 1) {
+      return res.status(503).json({
+        success: false,
+        message: 'Database connection not available'
+      });
+    }
+
     const { status, contactId, page = 1, limit = 20 } = req.query;
     const query = {};
 
@@ -35,15 +44,23 @@ exports.getTickets = async (req, res) => {
       }
     });
   } catch (error) {
+    console.error('Get tickets error:', error);
     res.status(500).json({
       success: false,
-      message: error.message
+      message: error.message || 'Failed to fetch tickets'
     });
   }
 };
 
 exports.getTicket = async (req, res) => {
   try {
+    // Check if MongoDB is connected
+    if (mongoose.connection.readyState !== 1) {
+      return res.status(503).json({
+        success: false,
+        message: 'Database connection not available'
+      });
+    }
     const { id } = req.params;
 
     const ticket = await Ticket.findById(id)
@@ -63,9 +80,10 @@ exports.getTicket = async (req, res) => {
       data: ticket
     });
   } catch (error) {
+    console.error('Ticket controller error:', error);
     res.status(500).json({
       success: false,
-      message: error.message
+      message: error.message || 'Failed to process request'
     });
   }
 };
@@ -101,9 +119,10 @@ exports.createTicket = async (req, res) => {
       data: ticket
     });
   } catch (error) {
+    console.error('Ticket controller error:', error);
     res.status(500).json({
       success: false,
-      message: error.message
+      message: error.message || 'Failed to process request'
     });
   }
 };
@@ -142,9 +161,10 @@ exports.updateTicket = async (req, res) => {
       data: ticket
     });
   } catch (error) {
+    console.error('Ticket controller error:', error);
     res.status(500).json({
       success: false,
-      message: error.message
+      message: error.message || 'Failed to process request'
     });
   }
 };
@@ -176,9 +196,10 @@ exports.addMessageToTicket = async (req, res) => {
       data: ticket
     });
   } catch (error) {
+    console.error('Ticket controller error:', error);
     res.status(500).json({
       success: false,
-      message: error.message
+      message: error.message || 'Failed to process request'
     });
   }
 };

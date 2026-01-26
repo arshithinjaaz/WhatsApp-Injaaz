@@ -24,6 +24,25 @@ class WhatsAppService {
     
     this.provider = process.env.WHATSAPP_PROVIDER || 'meta'; // 'meta' or 'twilio'
     this.testMode = process.env.TEST_MODE === 'true' || !this.apiToken;
+    
+    // Log configuration status
+    if (this.testMode) {
+      console.log('🧪 WhatsApp Service: TEST MODE enabled (no real API calls)');
+    } else {
+      console.log('✅ WhatsApp Service: PRODUCTION MODE enabled');
+      console.log(`   Provider: ${this.provider}`);
+      console.log(`   Phone Number ID: ${this.phoneNumberId ? '✓ Configured' : '✗ Missing'}`);
+      console.log(`   Business Account ID: ${this.businessAccountId ? '✓ Configured' : '✗ Missing'}`);
+      console.log(`   API Token: ${this.apiToken ? '✓ Configured' : '✗ Missing'}`);
+      console.log(`   App Secret: ${this.appSecret ? '✓ Configured' : '✗ Missing'}`);
+      console.log(`   Webhook Token: ${this.webhookVerifyToken ? '✓ Configured' : '✗ Missing'}`);
+      
+      if (!this.apiToken || !this.phoneNumberId || !this.businessAccountId) {
+        console.warn('⚠️  Warning: Some WhatsApp credentials are missing. Check your .env file.');
+      } else {
+        console.log('✅ WhatsApp API fully configured and ready!');
+      }
+    }
   }
 
   // ==========================================
@@ -38,25 +57,37 @@ class WhatsAppService {
   async sendMessage(to, message) {
     try {
       if (this.testMode) {
+        console.log('🧪 TEST MODE: Simulating message send');
         return this._simulateSend(to, message, 'text');
       }
 
       const phoneNumber = this.formatPhoneNumber(to);
+      console.log('📱 Formatted phone number:', phoneNumber, '(from:', to, ')');
       
       if (this.provider === 'twilio') {
         return await this.sendViaTwilio(phoneNumber, message);
       }
       
-      return await this._sendMetaMessage(phoneNumber, {
+      const result = await this._sendMetaMessage(phoneNumber, {
         type: 'text',
         text: { 
           preview_url: true,
           body: message 
         }
       });
+
+      // If Meta API returned an error, return it instead of throwing
+      if (!result.success) {
+        return result;
+      }
+
+      return result;
     } catch (error) {
       console.error('WhatsApp send error:', error);
-      throw new Error(`Failed to send message: ${error.message}`);
+      return {
+        success: false,
+        error: `Failed to send message: ${error.message}`
+      };
     }
   }
 
@@ -93,28 +124,45 @@ class WhatsAppService {
    * Send message via Meta Cloud API
    */
   async _sendMetaMessage(to, messageContent) {
-    const url = `${this.graphApiUrl}/${this.phoneNumberId}/messages`;
-    
-    const payload = {
-      messaging_product: 'whatsapp',
-      recipient_type: 'individual',
-      to: to,
-      ...messageContent
-    };
+    try {
+      const url = `${this.graphApiUrl}/${this.phoneNumberId}/messages`;
+      
+      const payload = {
+        messaging_product: 'whatsapp',
+        recipient_type: 'individual',
+        to: to,
+        ...messageContent
+      };
 
-    const response = await axios.post(url, payload, {
-      headers: {
-        'Authorization': `Bearer ${this.apiToken}`,
-        'Content-Type': 'application/json'
-      }
-    });
+      console.log('📤 Sending to Meta API:', url);
+      console.log('📦 Payload:', JSON.stringify(payload, null, 2));
 
-    return {
-      success: true,
-      messageId: response.data.messages[0].id,
-      provider: 'meta',
-      timestamp: new Date()
-    };
+      const response = await axios.post(url, payload, {
+        headers: {
+          'Authorization': `Bearer ${this.apiToken}`,
+          'Content-Type': 'application/json'
+        }
+      });
+
+      console.log('✅ Meta API response:', response.data);
+
+      return {
+        success: true,
+        messageId: response.data.messages?.[0]?.id || `msg_${Date.now()}`,
+        provider: 'meta',
+        timestamp: new Date()
+      };
+    } catch (error) {
+      console.error('❌ Meta API error:', error.response?.data || error.message);
+      const errorMessage = error.response?.data?.error?.message || error.message || 'Unknown error';
+      const errorCode = error.response?.data?.error?.code || error.response?.status || 'UNKNOWN';
+      
+      return {
+        success: false,
+        error: `[${errorCode}] ${errorMessage}`,
+        details: error.response?.data?.error
+      };
+    }
   }
 
   /**

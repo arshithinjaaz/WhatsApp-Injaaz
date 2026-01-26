@@ -1,0 +1,1710 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WhatsApp Business API - Complete Documentation Guide</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        @page {
+            size: A4;
+            margin: 2cm 1.5cm;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            font-size: 11pt;
+            background: #fff;
+        }
+
+        /* Print-specific styles */
+        @media print {
+            body {
+                font-size: 10pt;
+            }
+            
+            h1 {
+                page-break-before: always;
+                page-break-after: avoid;
+            }
+            
+            h2 {
+                page-break-before: auto;
+                page-break-after: avoid;
+            }
+            
+            h3 {
+                page-break-after: avoid;
+            }
+            
+            pre, code {
+                page-break-inside: avoid;
+            }
+            
+            table {
+                page-break-inside: avoid;
+            }
+            
+            .page-break {
+                page-break-before: always;
+            }
+            
+            .no-print {
+                display: none;
+            }
+        }
+
+        /* Header */
+        .header {
+            background: linear-gradient(135deg, #25D366 0%, #128C7E 100%);
+            color: white;
+            padding: 30px;
+            margin-bottom: 30px;
+            border-radius: 8px;
+        }
+
+        .header h1 {
+            font-size: 28pt;
+            margin-bottom: 10px;
+            page-break-after: avoid;
+        }
+
+        .header .meta {
+            font-size: 10pt;
+            opacity: 0.9;
+        }
+
+        /* Table of Contents */
+        .toc {
+            background: #f8f9fa;
+            padding: 20px;
+            margin: 20px 0;
+            border-left: 4px solid #25D366;
+            page-break-inside: avoid;
+        }
+
+        .toc h2 {
+            margin-bottom: 15px;
+            color: #128C7E;
+        }
+
+        .toc ol {
+            margin-left: 20px;
+        }
+
+        .toc li {
+            margin: 8px 0;
+        }
+
+        .toc a {
+            color: #128C7E;
+            text-decoration: none;
+        }
+
+        .toc a:hover {
+            text-decoration: underline;
+        }
+
+        /* Headings */
+        h1 {
+            color: #128C7E;
+            font-size: 24pt;
+            margin-top: 40px;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 3px solid #25D366;
+        }
+
+        h2 {
+            color: #128C7E;
+            font-size: 18pt;
+            margin-top: 30px;
+            margin-bottom: 15px;
+            padding-bottom: 8px;
+            border-bottom: 2px solid #e0e0e0;
+        }
+
+        h3 {
+            color: #25D366;
+            font-size: 14pt;
+            margin-top: 25px;
+            margin-bottom: 12px;
+        }
+
+        h4 {
+            color: #555;
+            font-size: 12pt;
+            margin-top: 20px;
+            margin-bottom: 10px;
+            font-weight: 600;
+        }
+
+        /* Content */
+        p {
+            margin-bottom: 12px;
+            text-align: justify;
+        }
+
+        ul, ol {
+            margin-left: 30px;
+            margin-bottom: 15px;
+        }
+
+        li {
+            margin-bottom: 8px;
+        }
+
+        /* Code blocks */
+        pre {
+            background: #f4f4f4;
+            border: 1px solid #ddd;
+            border-left: 4px solid #25D366;
+            padding: 15px;
+            margin: 15px 0;
+            overflow-x: auto;
+            font-family: 'Courier New', monospace;
+            font-size: 9pt;
+            page-break-inside: avoid;
+        }
+
+        code {
+            background: #f4f4f4;
+            padding: 2px 6px;
+            border-radius: 3px;
+            font-family: 'Courier New', monospace;
+            font-size: 9pt;
+        }
+
+        pre code {
+            background: none;
+            padding: 0;
+        }
+
+        /* Tables */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 20px 0;
+            page-break-inside: avoid;
+        }
+
+        table th {
+            background: #128C7E;
+            color: white;
+            padding: 12px;
+            text-align: left;
+            font-weight: 600;
+        }
+
+        table td {
+            padding: 10px 12px;
+            border-bottom: 1px solid #ddd;
+        }
+
+        table tr:nth-child(even) {
+            background: #f8f9fa;
+        }
+
+        /* Info boxes */
+        .info-box {
+            background: #e3f2fd;
+            border-left: 4px solid #2196F3;
+            padding: 15px;
+            margin: 20px 0;
+            page-break-inside: avoid;
+        }
+
+        .warning-box {
+            background: #fff3cd;
+            border-left: 4px solid #ffc107;
+            padding: 15px;
+            margin: 20px 0;
+            page-break-inside: avoid;
+        }
+
+        .success-box {
+            background: #d4edda;
+            border-left: 4px solid #28a745;
+            padding: 15px;
+            margin: 20px 0;
+            page-break-inside: avoid;
+        }
+
+        /* JSON examples */
+        .json-example {
+            background: #2d2d2d;
+            color: #f8f8f2;
+            padding: 15px;
+            border-radius: 4px;
+            margin: 15px 0;
+            font-family: 'Courier New', monospace;
+            font-size: 9pt;
+            overflow-x: auto;
+            page-break-inside: avoid;
+        }
+
+        /* Footer */
+        .footer {
+            margin-top: 50px;
+            padding-top: 20px;
+            border-top: 2px solid #e0e0e0;
+            text-align: center;
+            color: #666;
+            font-size: 9pt;
+        }
+
+        /* Print button (hidden when printing) */
+        .print-button {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: #25D366;
+            color: white;
+            padding: 12px 24px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14pt;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+            z-index: 1000;
+        }
+
+        .print-button:hover {
+            background: #128C7E;
+        }
+
+        /* Links */
+        a {
+            color: #128C7E;
+            text-decoration: none;
+        }
+
+        a:hover {
+            text-decoration: underline;
+        }
+
+        /* Glossary */
+        .glossary {
+            background: #f8f9fa;
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 5px;
+        }
+
+        .glossary dt {
+            font-weight: 600;
+            color: #128C7E;
+            margin-top: 10px;
+        }
+
+        .glossary dd {
+            margin-left: 20px;
+            margin-bottom: 8px;
+        }
+    </style>
+</head>
+<body>
+    <button class="print-button no-print" onclick="window.print()">🖨️ Print / Save as PDF</button>
+
+    <div class="header">
+        <h1>WhatsApp Business API</h1>
+        <h2 style="color: white; border: none; margin: 0; padding: 0; font-size: 18pt;">Complete Documentation Guide</h2>
+        <div class="meta">
+            <p><strong>Source:</strong> Meta for Developers - WhatsApp Business Platform</p>
+            <p><strong>Last Updated:</strong> January 2024 | <strong>Version:</strong> Cloud API v18.0</p>
+        </div>
+    </div>
+
+    <div class="toc">
+        <h2>Table of Contents</h2>
+        <ol style="columns: 2; column-gap: 40px;">
+            <li><a href="#overview">Overview</a></li>
+            <li><a href="#getting-started">Getting Started</a></li>
+            <li><a href="#authentication-permissions">Authentication & Permissions</a></li>
+            <li><a href="#message-templates">Message Templates</a></li>
+            <li><a href="#template-management">Template Management</a></li>
+            <li><a href="#sending-messages">Sending Messages</a></li>
+            <li><a href="#message-types-complete">Message Types (Complete)</a></li>
+            <li><a href="#customer-service-windows">Customer Service Windows</a></li>
+            <li><a href="#message-quality-delivery">Message Quality & Delivery</a></li>
+            <li><a href="#webhooks-complete">Webhooks (Complete)</a></li>
+            <li><a href="#phone-numbers">Phone Numbers</a></li>
+            <li><a href="#business-management-api">Business Management API</a></li>
+            <li><a href="#marketing-messages-api">Marketing Messages API</a></li>
+            <li><a href="#analytics">Analytics</a></li>
+            <li><a href="#qr-codes-message-links">QR Codes & Message Links</a></li>
+            <li><a href="#display-names-business-profiles">Display Names & Business Profiles</a></li>
+            <li><a href="#official-business-accounts">Official Business Accounts</a></li>
+            <li><a href="#messaging-limits">Messaging Limits</a></li>
+            <li><a href="#rate-limits-throughput">Rate Limits & Throughput</a></li>
+            <li><a href="#pricing">Pricing</a></li>
+            <li><a href="#security-encryption">Security & Encryption</a></li>
+            <li><a href="#link-previews">Link Previews</a></li>
+            <li><a href="#policy-enforcement">Policy Enforcement</a></li>
+            <li><a href="#blocking-users">Blocking Users</a></li>
+            <li><a href="#data-privacy-security">Data Privacy & Security</a></li>
+            <li><a href="#user-opt-in-compliance">User Opt-in & Compliance</a></li>
+            <li><a href="#calling-api">Calling API</a></li>
+            <li><a href="#groups-api">Groups API</a></li>
+            <li><a href="#payments-api">Payments API</a></li>
+            <li><a href="#catalogs-commerce">Catalogs & Commerce</a></li>
+            <li><a href="#solution-providers">Solution Providers</a></li>
+            <li><a href="#embedded-signup">Embedded Signup</a></li>
+            <li><a href="#ads-that-click-to-whatsapp-ctwa">Ads That Click to WhatsApp (CTWA)</a></li>
+            <li><a href="#business-scoped-user-ids">Business-Scoped User IDs</a></li>
+            <li><a href="#conversational-components">Conversational Components</a></li>
+            <li><a href="#media-management">Media Management</a></li>
+            <li><a href="#message-history">Message History</a></li>
+            <li><a href="#error-handling-codes">Error Handling & Codes</a></li>
+            <li><a href="#test-resources">Test Resources</a></li>
+            <li><a href="#tools-integrations">Tools & Integrations</a></li>
+            <li><a href="#migration-support">Migration & Support</a></li>
+            <li><a href="#best-practices">Best Practices</a></li>
+            <li><a href="#api-reference">API Reference</a></li>
+        </ol>
+    </div>
+
+    <h1 id="overview">Overview</h1>
+    
+    <p>The WhatsApp Business API (also known as WhatsApp Cloud API) is Meta's official platform for businesses to send and receive messages at scale. It's built on the WhatsApp Business Platform and provides programmatic access to WhatsApp messaging.</p>
+
+    <h3>Key Features</h3>
+    <ul>
+        <li><strong>Cloud-based API</strong> - No need to host your own infrastructure</li>
+        <li><strong>Message Templates</strong> - Pre-approved messages for outbound communication</li>
+        <li><strong>Webhooks</strong> - Real-time notifications for messages and status updates</li>
+        <li><strong>Media Support</strong> - Send images, videos, documents, audio, and more</li>
+        <li><strong>Interactive Messages</strong> - Buttons, lists, and quick replies</li>
+        <li><strong>Conversation-based Pricing</strong> - Pay only for conversations</li>
+    </ul>
+
+    <h3>Architecture</h3>
+    <pre>Your Application
+    ↓
+WhatsApp Cloud API (Meta)
+    ↓
+WhatsApp Business Platform
+    ↓
+End Users (WhatsApp)</pre>
+
+    <h3>Requirements</h3>
+    <ul>
+        <li>Meta Business Account</li>
+        <li>Facebook Developer Account</li>
+        <li>WhatsApp Business Account (WABA)</li>
+        <li>Verified Phone Number</li>
+        <li>Access Token with appropriate permissions</li>
+    </ul>
+
+    <div class="page-break"></div>
+    <h1 id="getting-started">Getting Started</h1>
+
+    <h2>Step 1: Create a Meta App</h2>
+    <ol>
+        <li>Go to <a href="https://developers.facebook.com/">Meta for Developers</a></li>
+        <li>Click <strong>"My Apps"</strong> → <strong>"Create App"</strong></li>
+        <li>Select <strong>"Business"</strong> as the app type</li>
+        <li>Fill in app details:
+            <ul>
+                <li>App name: Your app name</li>
+                <li>App contact email: Your email</li>
+                <li>Business Account: Select or create one</li>
+            </ul>
+        </li>
+        <li>Click <strong>"Create App"</strong></li>
+    </ol>
+
+    <h2>Step 2: Add WhatsApp Product</h2>
+    <ol>
+        <li>In your app dashboard, click <strong>"Add Products"</strong></li>
+        <li>Find <strong>"WhatsApp"</strong> and click <strong>"Set Up"</strong></li>
+        <li>You'll be taken to the WhatsApp setup page</li>
+    </ol>
+
+    <h2>Step 3: Get Your Credentials</h2>
+    <p>From the <strong>"API Setup"</strong> page, you'll get:</p>
+    <ul>
+        <li><strong>Phone Number ID</strong>: Your WhatsApp Business phone number identifier</li>
+        <li><strong>WhatsApp Business Account ID</strong>: Your WABA identifier</li>
+        <li><strong>Temporary Access Token</strong>: Valid for 24 hours (for testing)</li>
+    </ul>
+
+    <h2>Step 4: Generate Permanent Access Token</h2>
+    <ol>
+        <li>Go to <strong>"Business Settings"</strong> → <strong>"System Users"</strong></li>
+        <li>Click <strong>"Add"</strong> to create a system user</li>
+        <li>Name it (e.g., "WhatsApp API User")</li>
+        <li>Select <strong>"Admin"</strong> role</li>
+        <li>Click <strong>"Add Assets"</strong> → Select your WhatsApp Business Account</li>
+        <li>Enable <strong>"Full Control"</strong></li>
+        <li>Click <strong>"Generate New Token"</strong></li>
+        <li>Select permissions:
+            <ul>
+                <li><code>whatsapp_business_management</code></li>
+                <li><code>whatsapp_business_messaging</code></li>
+            </ul>
+        </li>
+        <li>Copy the token - this is your permanent access token</li>
+    </ol>
+
+    <h2>Step 5: Configure Webhook</h2>
+    <ol>
+        <li>Go to <strong>"Configuration"</strong> → <strong>"Webhook"</strong></li>
+        <li>Click <strong>"Edit"</strong></li>
+        <li>Enter your webhook URL: <code>https://your-domain.com/api/webhook</code></li>
+        <li>Enter your verify token (random string)</li>
+        <li>Click <strong>"Verify and Save"</strong></li>
+        <li>Subscribe to webhook fields:
+            <ul>
+                <li><code>messages</code> - Incoming messages</li>
+                <li><code>message_template_status_update</code> - Template status changes</li>
+            </ul>
+        </li>
+    </ol>
+
+    <div class="page-break"></div>
+    <h1 id="authentication">Authentication</h1>
+
+    <h2>Access Tokens</h2>
+    <p>All API requests require an access token in the Authorization header:</p>
+    <pre>Authorization: Bearer YOUR_ACCESS_TOKEN</pre>
+
+    <h2>Token Types</h2>
+    
+    <h3>1. Temporary Token (24 hours)</h3>
+    <ul>
+        <li>Available in API Setup page</li>
+        <li>Good for testing</li>
+        <li>Expires quickly</li>
+    </ul>
+
+    <h3>2. System User Token (Permanent)</h3>
+    <ul>
+        <li>Generated from Business Settings</li>
+        <li>Recommended for production</li>
+        <li>Can be refreshed</li>
+    </ul>
+
+    <h3>3. User Token (Short-lived)</h3>
+    <ul>
+        <li>For user-specific operations</li>
+        <li>Requires user login</li>
+    </ul>
+
+    <h2>App Secret</h2>
+    <p>Used for webhook signature verification:</p>
+    <pre>X-Hub-Signature-256: sha256=HASH</pre>
+    
+    <p>Calculate signature:</p>
+    <div class="json-example">const crypto = require('crypto');
+const signature = crypto
+  .createHmac('sha256', APP_SECRET)
+  .update(JSON.stringify(payload))
+  .digest('hex');</div>
+
+    <div class="page-break"></div>
+    <h1 id="message-templates">Message Templates</h1>
+
+    <div class="info-box">
+        <strong>Important:</strong> WhatsApp requires pre-approved message templates for outbound messaging (outside the 24-hour window). Templates must be submitted to Meta for approval before use.
+    </div>
+
+    <h2>Template Categories</h2>
+    
+    <h3>1. MARKETING</h3>
+    <ul>
+        <li>Promotional messages</li>
+        <li>Offers and discounts</li>
+        <li>Product announcements</li>
+        <li>Requires opt-in consent</li>
+    </ul>
+
+    <h3>2. UTILITY</h3>
+    <ul>
+        <li>Order updates</li>
+        <li>Account notifications</li>
+        <li>Shipping confirmations</li>
+        <li>Appointment reminders</li>
+    </ul>
+
+    <h3>3. AUTHENTICATION</h3>
+    <ul>
+        <li>OTP codes</li>
+        <li>Verification codes</li>
+        <li>Login notifications</li>
+    </ul>
+
+    <h2>Template Components</h2>
+
+    <h3>1. Header (Optional)</h3>
+    <ul>
+        <li><strong>TEXT</strong>: Text header with optional variable</li>
+        <li><strong>IMAGE</strong>: Image header</li>
+        <li><strong>VIDEO</strong>: Video header</li>
+        <li><strong>DOCUMENT</strong>: Document header</li>
+    </ul>
+    <p><strong>Limits:</strong></p>
+    <ul>
+        <li>Text: 60 characters</li>
+        <li>Can include 1 variable: <code>{{1}}</code></li>
+    </ul>
+
+    <h3>2. Body (Required)</h3>
+    <ul>
+        <li>Main message content</li>
+        <li>Can include variables: <code>{{1}}</code>, <code>{{2}}</code>, etc.</li>
+        <li>Maximum 1024 characters</li>
+    </ul>
+    <p><strong>Variable Rules:</strong></p>
+    <ul>
+        <li>Use <code>{{1}}</code>, <code>{{2}}</code>, etc. (sequential numbering)</li>
+        <li>Provide example values for approval</li>
+        <li>Variables are replaced at send time</li>
+    </ul>
+
+    <h3>3. Footer (Optional)</h3>
+    <ul>
+        <li>Small text at bottom</li>
+        <li>Maximum 60 characters</li>
+        <li>Good for opt-out instructions</li>
+    </ul>
+
+    <h3>4. Buttons (Optional)</h3>
+    <ul>
+        <li><strong>QUICK_REPLY</strong>: Quick reply buttons (max 3)</li>
+        <li><strong>URL</strong>: URL button with link</li>
+        <li><strong>PHONE_NUMBER</strong>: Call button</li>
+        <li><strong>COPY_CODE</strong>: Copy code button</li>
+    </ul>
+    <p><strong>Button Limits:</strong></p>
+    <ul>
+        <li>Text: 25 characters</li>
+        <li>Max 3 buttons total</li>
+    </ul>
+
+    <h2>Creating a Template</h2>
+    
+    <h3>Via API</h3>
+    <div class="json-example">POST https://graph.facebook.com/v18.0/{WABA_ID}/message_templates
+
+{
+  "name": "hello_world",
+  "category": "UTILITY",
+  "language": "en",
+  "components": [
+    {
+      "type": "HEADER",
+      "format": "TEXT",
+      "text": "Hello {{1}}!"
+    },
+    {
+      "type": "BODY",
+      "text": "Welcome to our service. Your order {{2}} is ready for pickup."
+    },
+    {
+      "type": "FOOTER",
+      "text": "Reply STOP to unsubscribe"
+    }
+  ]
+}</div>
+
+    <h3>Template Name Rules</h3>
+    <ul>
+        <li>Lowercase letters, numbers, and underscores only</li>
+        <li>Must be unique per language</li>
+        <li>Cannot be changed after creation</li>
+        <li>Example: <code>order_confirmation</code>, <code>welcome_message_v2</code></li>
+    </ul>
+
+    <h2>Template Status</h2>
+    <ul>
+        <li><strong>DRAFT</strong>: Created but not submitted</li>
+        <li><strong>PENDING</strong>: Submitted, awaiting approval</li>
+        <li><strong>APPROVED</strong>: Approved and ready to use</li>
+        <li><strong>REJECTED</strong>: Rejected by Meta (check reason)</li>
+        <li><strong>PAUSED</strong>: Temporarily paused</li>
+        <li><strong>DISABLED</strong>: Disabled by Meta</li>
+    </ul>
+
+    <h2>Template Guidelines</h2>
+    
+    <div class="success-box">
+        <strong>Allowed:</strong>
+        <ul>
+            <li>Order confirmations</li>
+            <li>Shipping updates</li>
+            <li>Appointment reminders</li>
+            <li>Account notifications</li>
+            <li>OTP codes</li>
+        </ul>
+    </div>
+
+    <div class="warning-box">
+        <strong>Prohibited:</strong>
+        <ul>
+            <li>Spam or unsolicited messages</li>
+            <li>Adult content</li>
+            <li>Illegal products/services</li>
+            <li>Deceptive content</li>
+            <li>Misleading information</li>
+        </ul>
+    </div>
+
+    <div class="page-break"></div>
+    <h1 id="sending-messages">Sending Messages</h1>
+
+    <h2>Message Types</h2>
+
+    <h3>1. Template Messages (Outbound)</h3>
+    <p>Use for messages outside the 24-hour window:</p>
+    <div class="json-example">POST https://graph.facebook.com/v18.0/{PHONE_NUMBER_ID}/messages
+
+{
+  "messaging_product": "whatsapp",
+  "recipient_type": "individual",
+  "to": "1234567890",
+  "type": "template",
+  "template": {
+    "name": "hello_world",
+    "language": {
+      "code": "en"
+    },
+    "components": [
+      {
+        "type": "body",
+        "parameters": [
+          {
+            "type": "text",
+            "text": "John"
+          },
+          {
+            "type": "text",
+            "text": "ORD-12345"
+          }
+        ]
+      }
+    ]
+  }
+}</div>
+
+    <h3>2. Text Messages (24-Hour Window)</h3>
+    <p>Use for replies within 24 hours of user's last message:</p>
+    <div class="json-example">POST https://graph.facebook.com/v18.0/{PHONE_NUMBER_ID}/messages
+
+{
+  "messaging_product": "whatsapp",
+  "recipient_type": "individual",
+  "to": "1234567890",
+  "type": "text",
+  "text": {
+    "preview_url": false,
+    "body": "Hello! How can I help you?"
+  }
+}</div>
+
+    <h3>3. Media Messages</h3>
+    
+    <h4>Image:</h4>
+    <div class="json-example">{
+  "type": "image",
+  "image": {
+    "link": "https://example.com/image.jpg"
+  }
+}</div>
+
+    <h4>Document:</h4>
+    <div class="json-example">{
+  "type": "document",
+  "document": {
+    "link": "https://example.com/file.pdf",
+    "filename": "invoice.pdf"
+  }
+}</div>
+
+    <h2>Phone Number Format</h2>
+    <ul>
+        <li>Include country code</li>
+        <li>No leading <code>+</code></li>
+        <li>No spaces, dashes, or parentheses</li>
+        <li>Example: <code>1234567890</code> (for US number +1 234-567-8900)</li>
+    </ul>
+
+    <div class="page-break"></div>
+    <h1 id="phone-numbers">Phone Numbers</h1>
+
+    <p>Business phone numbers, real or virtual, are used for sending and receiving WhatsApp messages.</p>
+
+    <h2>Getting Phone Numbers</h2>
+    <div class="json-example">GET https://graph.facebook.com/v18.0/{WABA_ID}/phone_numbers</div>
+
+    <h2>Phone Number Properties</h2>
+    <ul>
+        <li><strong>Display Phone Number</strong>: The number users see</li>
+        <li><strong>Verified Name</strong>: Business name (if verified)</li>
+        <li><strong>Quality Rating</strong>: Phone number quality score (GREEN, YELLOW, RED)</li>
+        <li><strong>Status</strong>: Active, pending, etc.</li>
+        <li><strong>Platform Type</strong>: CLOUD_API or ON_PREMISES</li>
+        <li><strong>Throughput Level</strong>: STANDARD or HIGH</li>
+        <li><strong>Code Verification Status</strong>: VERIFIED, UNVERIFIED</li>
+        <li><strong>Webhook Configuration</strong>: Webhook URL and status</li>
+    </ul>
+
+    <h2>Phone Number Quality Rating</h2>
+    
+    <div class="success-box">
+        <strong>GREEN:</strong>
+        <ul>
+            <li>High quality</li>
+            <li>Best messaging limits</li>
+            <li>Recommended for production</li>
+        </ul>
+    </div>
+
+    <div class="warning-box">
+        <strong>YELLOW:</strong>
+        <ul>
+            <li>Medium quality</li>
+            <li>Reduced messaging limits</li>
+            <li>May need improvement</li>
+        </ul>
+    </div>
+
+    <div class="info-box" style="background: #ffebee; border-color: #f44336;">
+        <strong>RED:</strong>
+        <ul>
+            <li>Low quality</li>
+            <li>Severely limited</li>
+            <li>May be restricted</li>
+        </ul>
+    </div>
+
+    <h2>Adding a Phone Number</h2>
+    <ol>
+        <li><strong>Add Phone Number in Business Manager</strong>
+            <ul>
+                <li>Go to WhatsApp Manager</li>
+                <li>Navigate to Phone Numbers</li>
+                <li>Click "Add Phone Number"</li>
+            </ul>
+        </li>
+        <li><strong>Verify Phone Number</strong>
+            <ul>
+                <li>Choose verification method (SMS or voice call)</li>
+                <li>Enter verification code</li>
+                <li>Phone number verified</li>
+            </ul>
+        </li>
+        <li><strong>Complete Business Verification</strong>
+            <ul>
+                <li>Submit business documents</li>
+                <li>Wait for Meta review</li>
+                <li>Business verification approved</li>
+            </ul>
+        </li>
+        <li><strong>Phone Number Becomes Active</strong>
+            <ul>
+                <li>Can start sending messages</li>
+                <li>Full functionality enabled</li>
+            </ul>
+        </li>
+    </ol>
+
+    <h2>Two-Step Verification</h2>
+    <p>For added security, enable two-step verification:</p>
+    <ol>
+        <li>Go to Phone Number settings</li>
+        <li>Enable two-step verification</li>
+        <li>Set up PIN</li>
+        <li>Required for certain operations</li>
+    </ol>
+
+    <h2>Phone Number Status</h2>
+    <ul>
+        <li><strong>CONNECTED</strong>: Active and ready</li>
+        <li><strong>PENDING</strong>: Awaiting verification</li>
+        <li><strong>DISCONNECTED</strong>: Not connected</li>
+        <li><strong>MIGRATING</strong>: Being migrated</li>
+        <li><strong>RATE_LIMITED</strong>: Temporarily limited</li>
+    </ul>
+
+    <div class="page-break"></div>
+    <h1 id="webhooks">Webhooks</h1>
+
+    <h2>Webhook Verification</h2>
+    <p>Meta sends a GET request to verify your webhook:</p>
+    <pre>GET /webhook?hub.mode=subscribe&hub.challenge=CHALLENGE&hub.verify_token=YOUR_TOKEN</pre>
+    <p><strong>Response:</strong></p>
+    <pre>CHALLENGE</pre>
+
+    <h2>Webhook Events</h2>
+
+    <h3>Message Received</h3>
+    <div class="json-example">{
+  "entry": [{
+    "id": "WABA_ID",
+    "changes": [{
+      "value": {
+        "messaging_product": "whatsapp",
+        "metadata": {
+          "display_phone_number": "1234567890",
+          "phone_number_id": "PHONE_NUMBER_ID"
+        },
+        "contacts": [{
+          "profile": {
+            "name": "John Doe"
+          },
+          "wa_id": "1234567890"
+        }],
+        "messages": [{
+          "from": "1234567890",
+          "id": "wamid.xxx",
+          "timestamp": "1234567890",
+          "text": {
+            "body": "Hello!"
+          },
+          "type": "text"
+        }]
+      },
+      "field": "messages"
+    }]
+  }],
+  "object": "whatsapp_business_account"
+}</div>
+
+    <h3>Status Updates</h3>
+    <p><strong>Status Values:</strong></p>
+    <ul>
+        <li><code>sent</code> - Message sent to WhatsApp servers</li>
+        <li><code>delivered</code> - Delivered to recipient's device</li>
+        <li><code>read</code> - Recipient opened the message</li>
+        <li><code>failed</code> - Delivery failed</li>
+    </ul>
+
+    <h2>Webhook Security</h2>
+    <p>Always verify webhook signature:</p>
+    <div class="json-example">const crypto = require('crypto');
+
+function verifySignature(payload, signature, secret) {
+  const expectedSignature = crypto
+    .createHmac('sha256', secret)
+    .update(payload)
+    .digest('hex');
+  
+  return signature === `sha256=${expectedSignature}`;
+}</div>
+
+    <div class="page-break"></div>
+    <h1 id="business-management-api">Business Management API</h1>
+
+    <p>The WhatsApp Business Management API enables you to programmatically manage a WhatsApp Business Account (WABA) and its associated assets.</p>
+
+    <h2>Key Capabilities</h2>
+
+    <h3>Account Assets Management</h3>
+    <ul>
+        <li><strong>Business Phone Numbers</strong>: Add, remove, and manage phone numbers</li>
+        <li><strong>Message Templates</strong>: Create, modify, and delete templates</li>
+        <li><strong>Assigned Users</strong>: Manage users with access to the WABA</li>
+        <li><strong>Subscribed Apps</strong>: Manage apps connected to the WABA</li>
+    </ul>
+
+    <h3>Account Analytics</h3>
+    <ul>
+        <li><strong>Messaging Analytics</strong>: Number and type of messages sent/delivered</li>
+        <li><strong>Pricing Analytics</strong>: Granular pricing breakdowns for delivered messages</li>
+        <li><strong>Template Analytics</strong>: Sent/read/delivered template metrics, button clicks</li>
+        <li><strong>Template Group Analytics</strong>: Performance metrics for template groups</li>
+    </ul>
+
+    <h2>Business Portfolios</h2>
+    <p>A business portfolio allows organizations to bring all their Meta business assets together. On the WhatsApp Business Platform, a business portfolio mainly serves as a container for WhatsApp Business Accounts (WABA).</p>
+    <p><strong>Key Points:</strong></p>
+    <ul>
+        <li>You must have a business portfolio to use the platform</li>
+        <li>Business portfolios can be verified</li>
+        <li>Verification status factors into improved functionality (higher throughput, Official Business Account status)</li>
+    </ul>
+
+    <h2>WhatsApp Business Accounts (WABA)</h2>
+    <p>A WhatsApp Business Account represents your business, storing metadata and linking to:</p>
+    <ul>
+        <li>Phone numbers</li>
+        <li>Templates</li>
+        <li>Analytics</li>
+        <li>Assigned users</li>
+    </ul>
+
+    <div class="page-break"></div>
+    <h1 id="marketing-messages-api">Marketing Messages API</h1>
+
+    <p>The Marketing Messages (MM) API for WhatsApp is a specialized API for sending optimized marketing messages.</p>
+
+    <h2>Key Features</h2>
+    <ul>
+        <li><strong>Quality-based Delivery</strong>: Up to 9% higher marketing message deliveries over Cloud API for high engagement content</li>
+        <li><strong>Automated Creative Optimizations</strong>: Automatic enhancements to marketing creative to increase message performance</li>
+        <li><strong>Performance Benchmarks</strong>: Comparison of read and click rates versus similar templates from businesses in your region</li>
+        <li><strong>Conversion Metrics</strong>: Measure marketing messages that lead users to perform app events such as 'Add to Cart', 'Checkout Initiated', or 'Purchase'</li>
+    </ul>
+
+    <h2>When to Use MM API</h2>
+    <ul>
+        <li>Sending marketing/promotional messages</li>
+        <li>Need higher delivery rates</li>
+        <li>Want automatic optimizations</li>
+        <li>Require conversion tracking</li>
+    </ul>
+
+    <div class="page-break"></div>
+    <h1 id="analytics">Analytics</h1>
+
+    <p>The Business Management API provides comprehensive analytics for your WhatsApp Business Account.</p>
+
+    <h2>Types of Analytics</h2>
+
+    <h3>1. Messaging Analytics</h3>
+    <p>Track the number and type of messages:</p>
+    <ul>
+        <li>Messages sent</li>
+        <li>Messages delivered</li>
+        <li>Messages read</li>
+        <li>Messages failed</li>
+        <li>By message type (text, image, template, etc.)</li>
+    </ul>
+
+    <h3>2. Conversation Analytics</h3>
+    <p>Track conversation metrics:</p>
+    <ul>
+        <li>Total conversations</li>
+        <li>Conversation costs</li>
+        <li>Conversation types (marketing, utility, authentication, service)</li>
+        <li>Conversation start/end times</li>
+    </ul>
+
+    <h3>3. Pricing Analytics</h3>
+    <p>Granular pricing breakdowns:</p>
+    <ul>
+        <li>Cost per conversation type</li>
+        <li>Cost by country</li>
+        <li>Total spend</li>
+        <li>Cost trends over time</li>
+    </ul>
+
+    <h3>4. Template Analytics</h3>
+    <p>Template performance metrics:</p>
+    <ul>
+        <li>Templates sent</li>
+        <li>Templates delivered</li>
+        <li>Templates read</li>
+        <li>Button clicks</li>
+        <li>Template quality scores</li>
+    </ul>
+
+    <h2>Analytics Parameters</h2>
+    <ul>
+        <li><strong>Start Date</strong>: Beginning of the time range</li>
+        <li><strong>End Date</strong>: End of the time range</li>
+        <li><strong>Granularity</strong>: Time intervals (HALF_HOURLY, HOURLY, DAY, etc.)</li>
+        <li><strong>Phone Numbers</strong>: Filter by specific phone numbers</li>
+        <li><strong>Template IDs</strong>: Filter by specific templates</li>
+    </ul>
+
+    <div class="info-box">
+        <strong>Lookback Window:</strong> Starting December 1, 2025, the maximum lookback window for messaging, conversation, and pricing analytics is changing from 10 years to 1 year.
+    </div>
+
+    <div class="page-break"></div>
+    <h1 id="qr-codes-message-links">QR Codes & Message Links</h1>
+
+    <h2>QR Codes</h2>
+    <p>QR codes allow users to start conversations with your business by scanning a code.</p>
+
+    <p><strong>Features:</strong></p>
+    <ul>
+        <li>Generate QR codes for your phone number</li>
+        <li>Customize QR code appearance</li>
+        <li>Track QR code scans</li>
+        <li>Pre-filled message support</li>
+    </ul>
+
+    <p><strong>Use Cases:</strong></p>
+    <ul>
+        <li>Print materials (flyers, posters)</li>
+        <li>Website integration</li>
+        <li>Physical locations</li>
+        <li>Marketing campaigns</li>
+    </ul>
+
+    <h2>Message Links</h2>
+    <p>Message links (deep links) allow users to start conversations via URL.</p>
+
+    <p><strong>Format:</strong></p>
+    <pre>https://wa.me/{PHONE_NUMBER}?text={MESSAGE}</pre>
+
+    <p><strong>Features:</strong></p>
+    <ul>
+        <li>Pre-filled message text</li>
+        <li>Works on web and mobile</li>
+        <li>Can be shared anywhere</li>
+        <li>Trackable via UTM parameters</li>
+    </ul>
+
+    <p><strong>Example:</strong></p>
+    <pre>https://wa.me/1234567890?text=Hello%20I%20need%20help</pre>
+
+    <div class="page-break"></div>
+    <h1 id="display-names-business-profiles">Display Names & Business Profiles</h1>
+
+    <h2>Display Names</h2>
+    <p>Display names are the names users see when they receive messages from your business.</p>
+
+    <p><strong>Requirements:</strong></p>
+    <ul>
+        <li>Must represent your business accurately</li>
+        <li>Cannot be misleading</li>
+        <li>Subject to verification</li>
+        <li>Can earn "Verified" badge</li>
+    </ul>
+
+    <p><strong>Display Name Status:</strong></p>
+    <ul>
+        <li><strong>PENDING</strong>: Under review</li>
+        <li><strong>APPROVED</strong>: Approved and active</li>
+        <li><strong>REJECTED</strong>: Rejected (check reason)</li>
+        <li><strong>LIMITED</strong>: Limited functionality</li>
+    </ul>
+
+    <h2>Business Profiles</h2>
+    <p>Business profiles contain information about your business that users can view.</p>
+
+    <p><strong>Profile Information:</strong></p>
+    <ul>
+        <li>Business name</li>
+        <li>Business description</li>
+        <li>Business address</li>
+        <li>Business website</li>
+        <li>Business email</li>
+        <li>Business category</li>
+        <li>Business hours</li>
+        <li>Profile picture</li>
+    </ul>
+
+    <h2>Official Business Account (OBA)</h2>
+    <p>Official Business Accounts are verified businesses with enhanced features:</p>
+
+    <p><strong>Benefits:</strong></p>
+    <ul>
+        <li>Green checkmark badge</li>
+        <li>Higher messaging limits</li>
+        <li>Priority support</li>
+        <li>Enhanced features</li>
+    </ul>
+
+    <p><strong>Requirements:</strong></p>
+    <ul>
+        <li>Business verification</li>
+        <li>High-quality rating</li>
+        <li>Compliance with policies</li>
+        <li>Active business presence</li>
+    </ul>
+
+    <div class="page-break"></div>
+    <h1 id="rate-limits-throughput">Rate Limits & Throughput</h1>
+
+    <h2>Throughput</h2>
+    <p>Throughput refers to the number of messages you can send per second.</p>
+
+    <p><strong>Default Throughput:</strong></p>
+    <ul>
+        <li><strong>80 messages per second (mps)</strong> per registered business phone number</li>
+    </ul>
+
+    <p><strong>Higher Throughput:</strong></p>
+    <ul>
+        <li>Up to <strong>1,000 mps</strong> available through automatic upgrade (at no cost)</li>
+        <li>Based on account quality and usage patterns</li>
+    </ul>
+
+    <p><strong>WhatsApp Business App Compatibility:</strong></p>
+    <ul>
+        <li>Coexistence numbers have fixed throughput of <strong>20 mps</strong></li>
+    </ul>
+
+    <h2>API Rate Limits</h2>
+
+    <h3>Business Management API</h3>
+    <p><strong>Default Limits:</strong></p>
+    <ul>
+        <li>200 requests per hour, per app, per WABA</li>
+    </ul>
+
+    <p><strong>Active WABA Limits:</strong></p>
+    <ul>
+        <li>5,000 requests per hour, per app, per active WABA</li>
+        <li>Applies to WABAs with at least one registered phone number</li>
+    </ul>
+
+    <h3>Message Rate Limits</h3>
+    <ul>
+        <li><strong>Test Message Rate Limit</strong>: For unverified WABAs</li>
+        <li><strong>Quality Rating Limits</strong>: For verified WABAs (based on GREEN, YELLOW, RED rating)</li>
+        <li><strong>Capacity Rate Limit</strong>: Per business phone number (default: 1,000 conversations per day)</li>
+        <li><strong>Business Phone Rate Limit</strong>: Per phone number (based on status and quality)</li>
+    </ul>
+
+    <h2>Pair Rate Limits</h2>
+    <div class="warning-box">
+        <strong>Important:</strong> Business phone numbers can send <strong>1 message every 6 seconds</strong> to the same WhatsApp user.
+    </div>
+
+    <p><strong>Details:</strong></p>
+    <ul>
+        <li>Equals <strong>0.17 messages/second</strong> per user</li>
+        <li>About <strong>10 messages per minute</strong> per user</li>
+        <li>About <strong>600 messages per hour</strong> per user</li>
+    </ul>
+
+    <p><strong>Burst Messages:</strong></p>
+    <ul>
+        <li>You may send up to <strong>45 messages in a 6-second burst</strong></li>
+        <li>This "borrows" from your future quota</li>
+        <li>After a burst, you must wait the equivalent time</li>
+        <li>Example: Burst of 20 messages = ~2-minute wait before sending more to that user</li>
+    </ul>
+
+    <p><strong>Error Code:</strong> Exceeding pair rate limit triggers <strong>error code 131056</strong></p>
+
+    <p><strong>Retry Strategy:</strong> If send fails, retry after 4^X seconds (X starts at 0, increases by 1 after each failure)</p>
+
+    <div class="page-break"></div>
+    <h1 id="security-encryption">Security & Encryption</h1>
+
+    <h2>Signal Protocol Encryption</h2>
+    <p>With the Cloud API, every WhatsApp message continues to be protected by <strong>Signal protocol encryption</strong> that secures messages before they leave the device.</p>
+
+    <p><strong>Key Points:</strong></p>
+    <ul>
+        <li>Messages are encrypted end-to-end</li>
+        <li>Encryption happens before messages leave the device</li>
+        <li>Messages with a WABA are securely delivered</li>
+        <li>Business cannot read message content (only metadata)</li>
+    </ul>
+
+    <h2>API Security</h2>
+    <p>The Cloud API uses industry standard encryption techniques:</p>
+
+    <p><strong>In Transit:</strong></p>
+    <ul>
+        <li>All API requests use <strong>HTTPS</strong> (TLS encryption)</li>
+        <li>Graph API operates over HTTPS</li>
+        <li>Webhooks operate over HTTPS</li>
+    </ul>
+
+    <p><strong>At Rest:</strong></p>
+    <ul>
+        <li>Data stored securely on Meta's infrastructure</li>
+        <li>Industry standard encryption for stored data</li>
+    </ul>
+
+    <h2>Best Practices</h2>
+    <ol>
+        <li><strong>Protect Access Tokens</strong>
+            <ul>
+                <li>Store securely (environment variables)</li>
+                <li>Never commit to version control</li>
+                <li>Rotate regularly</li>
+            </ul>
+        </li>
+        <li><strong>Verify Webhooks</strong>
+            <ul>
+                <li>Always verify webhook signatures</li>
+                <li>Use HTTPS for webhook URLs</li>
+                <li>Validate payloads</li>
+            </ul>
+        </li>
+        <li><strong>Use HTTPS</strong>
+            <ul>
+                <li>All API calls must use HTTPS</li>
+                <li>Webhook URLs must use HTTPS</li>
+                <li>No HTTP allowed</li>
+            </ul>
+        </li>
+    </ol>
+
+    <div class="page-break"></div>
+    <h1 id="user-opt-in-compliance">User Opt-in & Compliance</h1>
+
+    <h2>User Opt-in Requirements</h2>
+    <div class="warning-box">
+        You <strong>must obtain user opt-in</strong> before sending message templates.
+    </div>
+
+    <p><strong>Opt-in Requirements:</strong></p>
+    <ul>
+        <li>Must clarify your business name</li>
+        <li>Must clarify your intent</li>
+        <li>Must be explicit and clear</li>
+        <li>Must be obtained before sending</li>
+    </ul>
+
+    <p><strong>Opt-in Methods:</strong></p>
+    <ul>
+        <li>Website form</li>
+        <li>In-app consent</li>
+        <li>SMS opt-in</li>
+        <li>Physical form</li>
+        <li>Verbal consent (recorded)</li>
+    </ul>
+
+    <h2>WhatsApp Business Messaging Policy</h2>
+    <p>All platform use must comply with WhatsApp's Business Messaging Policy.</p>
+
+    <p><strong>Key Requirements:</strong></p>
+    <ul>
+        <li>Obtain opt-in before sending</li>
+        <li>Honor opt-out requests immediately</li>
+        <li>Don't send spam</li>
+        <li>Don't send prohibited content</li>
+        <li>Respect user privacy</li>
+    </ul>
+
+    <h2>Opt-out Handling</h2>
+    <p><strong>STOP Keyword:</strong></p>
+    <ul>
+        <li>Users can reply "STOP" to opt-out</li>
+        <li>Must honor immediately</li>
+        <li>Remove from all lists</li>
+        <li>Don't send further messages</li>
+    </ul>
+
+    <div class="page-break"></div>
+    <h1 id="test-resources">Test Resources</h1>
+
+    <h2>Test WABA and Phone Number</h2>
+    <p>When you get started with Cloud API, a <strong>test WABA</strong> and <strong>test business phone number</strong> are automatically created.</p>
+
+    <p><strong>Test Resources Features:</strong></p>
+    <ul>
+        <li>Relaxed messaging limits</li>
+        <li>No payment method required</li>
+        <li>Good for development and testing</li>
+        <li>Can send template messages without approval</li>
+    </ul>
+
+    <h2>Testing Tools</h2>
+    <p><strong>API Playground:</strong></p>
+    <ul>
+        <li>Available in "API Reference" section</li>
+        <li>"Try it" button opens the playground</li>
+        <li>Test endpoints directly</li>
+    </ul>
+
+    <p><strong>Postman Collection:</strong></p>
+    <ul>
+        <li>Official Postman collection available</li>
+        <li>Execute common API queries</li>
+        <li>Test workflows</li>
+    </ul>
+
+    <div class="page-break"></div>
+    <h1 id="tools-integrations">Tools & Integrations</h1>
+
+    <h2>WhatsApp Manager</h2>
+    <p>WhatsApp Manager is a web app for managing:</p>
+    <ul>
+        <li>WABAs</li>
+        <li>Phone numbers</li>
+        <li>Templates</li>
+        <li>Analytics review</li>
+    </ul>
+    <p><strong>Access:</strong> <a href="https://business.facebook.com/wa/manage/home/">https://business.facebook.com/wa/manage/home/</a></p>
+
+    <h2>Postman Collection</h2>
+    <p>The official Postman collection lets you:</p>
+    <ul>
+        <li>Execute common API queries</li>
+        <li>Test endpoints</li>
+        <li>Import into Postman</li>
+    </ul>
+    <p><strong>Access:</strong> <a href="https://www.postman.com/meta/whatsapp-business-platform/">https://www.postman.com/meta/whatsapp-business-platform/</a></p>
+
+    <h2>Graph API Explorer</h2>
+    <p>Meta's Graph API Explorer allows you to:</p>
+    <ul>
+        <li>Test API calls</li>
+        <li>Explore endpoints</li>
+        <li>View responses</li>
+    </ul>
+    <p><strong>Access:</strong> <a href="https://developers.facebook.com/tools/explorer">https://developers.facebook.com/tools/explorer</a></p>
+
+    <div class="page-break"></div>
+    <h1 id="pricing">Pricing</h1>
+
+    <h2>Conversation-Based Pricing</h2>
+    <p>WhatsApp uses a <strong>conversation-based pricing model</strong>:</p>
+
+    <table>
+        <thead>
+            <tr>
+                <th>Conversation Type</th>
+                <th>Price Range (USD)</th>
+                <th>Description</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td>Marketing</td>
+                <td>$0.02 - $0.08</td>
+                <td>Promotional messages, requires opt-in</td>
+            </tr>
+            <tr>
+                <td>Utility</td>
+                <td>$0.01 - $0.03</td>
+                <td>Transactional messages, order updates</td>
+            </tr>
+            <tr>
+                <td>Authentication</td>
+                <td>$0.01 - $0.02</td>
+                <td>OTP, verification codes</td>
+            </tr>
+            <tr>
+                <td>Service</td>
+                <td>Free (first 1,000/month)</td>
+                <td>User-initiated, within 24-hour window</td>
+            </tr>
+        </tbody>
+    </table>
+
+    <h2>Conversation Definition</h2>
+    <p>A conversation starts when:</p>
+    <ul>
+        <li>Business sends first message (template), OR</li>
+        <li>User sends first message (service)</li>
+    </ul>
+    <p>A conversation ends after:</p>
+    <ul>
+        <li>24 hours of inactivity</li>
+    </ul>
+
+    <div class="page-break"></div>
+    <h1 id="error-handling">Error Handling</h1>
+
+    <h2>Common Error Codes</h2>
+    <table>
+        <thead>
+            <tr>
+                <th>Code</th>
+                <th>Description</th>
+                <th>Solution</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td>100</td>
+                <td>Invalid parameter</td>
+                <td>Check request parameters</td>
+            </tr>
+            <tr>
+                <td>131047</td>
+                <td>Message undeliverable</td>
+                <td>Verify phone number</td>
+            </tr>
+            <tr>
+                <td>131026</td>
+                <td>Too many messages</td>
+                <td>Rate limit exceeded</td>
+            </tr>
+            <tr>
+                <td>131051</td>
+                <td>Template not found</td>
+                <td>Verify template name</td>
+            </tr>
+            <tr>
+                <td>131052</td>
+                <td>Template not approved</td>
+                <td>Wait for approval</td>
+            </tr>
+            <tr>
+                <td>190</td>
+                <td>Access token expired</td>
+                <td>Refresh token</td>
+            </tr>
+            <tr>
+                <td>613</td>
+                <td>Rate limit exceeded</td>
+                <td>Wait and retry</td>
+            </tr>
+        </tbody>
+    </table>
+
+    <h2>Error Response Format</h2>
+    <div class="json-example">{
+  "error": {
+    "message": "Error description",
+    "type": "OAuthException",
+    "code": 100,
+    "error_subcode": 131047,
+    "fbtrace_id": "xxx"
+  }
+}</div>
+
+    <div class="page-break"></div>
+    <h1 id="best-practices">Best Practices</h1>
+
+    <h2>Message Sending</h2>
+    <ol>
+        <li><strong>Use Templates for Outbound</strong>
+            <ul>
+                <li>Required for messages outside 24-hour window</li>
+                <li>Pre-approved content</li>
+                <li>Better deliverability</li>
+            </ul>
+        </li>
+        <li><strong>Personalize Messages</strong>
+            <ul>
+                <li>Use template variables</li>
+                <li>Include recipient name</li>
+                <li>Make messages relevant</li>
+            </ul>
+        </li>
+        <li><strong>Respect Opt-Outs</strong>
+            <ul>
+                <li>Handle STOP keyword</li>
+                <li>Maintain opt-out list</li>
+                <li>Don't send to opted-out users</li>
+            </ul>
+        </li>
+        <li><strong>Monitor Delivery</strong>
+            <ul>
+                <li>Track message status</li>
+                <li>Handle failures</li>
+                <li>Retry failed messages</li>
+            </ul>
+        </li>
+    </ol>
+
+    <h2>Template Design</h2>
+    <ol>
+        <li><strong>Keep It Short</strong>
+            <ul>
+                <li>Concise messages perform better</li>
+                <li>Clear call-to-action</li>
+                <li>Easy to read</li>
+            </ul>
+        </li>
+        <li><strong>Use Variables Wisely</strong>
+            <ul>
+                <li>Personalize where possible</li>
+                <li>Provide good examples</li>
+                <li>Test variable replacement</li>
+            </ul>
+        </li>
+        <li><strong>Include Footer</strong>
+            <ul>
+                <li>Opt-out instructions</li>
+                <li>Business information</li>
+                <li>Help text</li>
+            </ul>
+        </li>
+    </ol>
+
+    <h2>Security</h2>
+    <ol>
+        <li><strong>Protect Access Tokens</strong>
+            <ul>
+                <li>Store securely</li>
+                <li>Rotate regularly</li>
+                <li>Use environment variables</li>
+            </ul>
+        </li>
+        <li><strong>Verify Webhooks</strong>
+            <ul>
+                <li>Always verify signatures</li>
+                <li>Use HTTPS</li>
+                <li>Validate payloads</li>
+            </ul>
+        </li>
+        <li><strong>Handle User Data</strong>
+            <ul>
+                <li>Follow GDPR/privacy laws</li>
+                <li>Encrypt sensitive data</li>
+                <li>Implement consent management</li>
+            </ul>
+        </li>
+    </ol>
+
+    <div class="page-break"></div>
+    <h1 id="api-reference">API Reference</h1>
+
+    <h2>Base URL</h2>
+    <pre>https://graph.facebook.com/v18.0</pre>
+
+    <h2>Endpoints</h2>
+
+    <h3>Messages</h3>
+    <p><strong>Send Message</strong></p>
+    <pre>POST /{PHONE_NUMBER_ID}/messages</pre>
+    
+    <p><strong>Get Message Status</strong></p>
+    <pre>GET /{MESSAGE_ID}</pre>
+
+    <h3>Templates</h3>
+    <p><strong>Create Template</strong></p>
+    <pre>POST /{WABA_ID}/message_templates</pre>
+    
+    <p><strong>Get Templates</strong></p>
+    <pre>GET /{WABA_ID}/message_templates</pre>
+    
+    <p><strong>Delete Template</strong></p>
+    <pre>DELETE /{WABA_ID}/message_templates?name={TEMPLATE_NAME}</pre>
+
+    <h3>Phone Numbers</h3>
+    <p><strong>Get Phone Numbers</strong></p>
+    <pre>GET /{WABA_ID}/phone_numbers</pre>
+    
+    <p><strong>Get Phone Number Details</strong></p>
+    <pre>GET /{PHONE_NUMBER_ID}</pre>
+
+    <h2>Request Headers</h2>
+    <pre>Authorization: Bearer {ACCESS_TOKEN}
+Content-Type: application/json</pre>
+
+    <h2>Response Format</h2>
+    
+    <h3>Success:</h3>
+    <div class="json-example">{
+  "messaging_product": "whatsapp",
+  "contacts": [...],
+  "messages": [...]
+}</div>
+
+    <h3>Error:</h3>
+    <div class="json-example">{
+  "error": {
+    "message": "...",
+    "type": "...",
+    "code": 100
+  }
+}</div>
+
+    <div class="page-break"></div>
+    <h1>Quick Reference</h1>
+
+    <h2>Template Example</h2>
+    <div class="json-example">{
+  "name": "order_confirmation",
+  "category": "UTILITY",
+  "language": "en",
+  "components": [
+    {
+      "type": "HEADER",
+      "format": "TEXT",
+      "text": "Order Confirmed"
+    },
+    {
+      "type": "BODY",
+      "text": "Hi {{1}}, your order #{{2}} has been confirmed. Estimated delivery: {{3}}."
+    },
+    {
+      "type": "FOOTER",
+      "text": "Thank you for your purchase!"
+    }
+  ]
+}</div>
+
+    <h2>Send Template Message</h2>
+    <div class="json-example">POST /v18.0/{PHONE_NUMBER_ID}/messages
+{
+  "messaging_product": "whatsapp",
+  "to": "1234567890",
+  "type": "template",
+  "template": {
+    "name": "order_confirmation",
+    "language": { "code": "en" },
+    "components": [
+      {
+        "type": "body",
+        "parameters": [
+          { "type": "text", "text": "John" },
+          { "type": "text", "text": "ORD-12345" },
+          { "type": "text", "text": "Tomorrow, 3-5 PM" }
+        ]
+      }
+    ]
+  }
+}</div>
+
+    <h2>Webhook Verification</h2>
+    <div class="json-example">// GET /webhook?hub.mode=subscribe&hub.challenge=CHALLENGE&hub.verify_token=TOKEN
+if (mode === 'subscribe' && token === VERIFY_TOKEN) {
+  res.send(challenge);
+}</div>
+
+    <div class="page-break"></div>
+    <h1>Glossary</h1>
+    
+    <div class="glossary">
+        <dl>
+            <dt>WABA</dt>
+            <dd>WhatsApp Business Account - Your business account on WhatsApp Business Platform</dd>
+            
+            <dt>Phone Number ID</dt>
+            <dd>Unique identifier for your WhatsApp Business phone number</dd>
+            
+            <dt>Template</dt>
+            <dd>Pre-approved message format for outbound messaging</dd>
+            
+            <dt>Conversation</dt>
+            <dd>24-hour messaging window between business and user</dd>
+            
+            <dt>Webhook</dt>
+            <dd>HTTP callback for real-time notifications</dd>
+            
+            <dt>Access Token</dt>
+            <dd>Authentication credential for API requests</dd>
+            
+            <dt>Graph API</dt>
+            <dd>Meta's unified API for accessing platform data</dd>
+        </dl>
+    </div>
+
+    <div class="page-break"></div>
+    <h1>Additional Resources</h1>
+
+    <h2>Official Documentation</h2>
+    <ul>
+        <li><strong>Main Docs:</strong> <a href="https://developers.facebook.com/docs/whatsapp">https://developers.facebook.com/docs/whatsapp</a></li>
+        <li><strong>API Reference:</strong> <a href="https://developers.facebook.com/docs/whatsapp/cloud-api">https://developers.facebook.com/docs/whatsapp/cloud-api</a></li>
+        <li><strong>Pricing:</strong> <a href="https://developers.facebook.com/docs/whatsapp/pricing">https://developers.facebook.com/docs/whatsapp/pricing</a></li>
+        <li><strong>Webhooks:</strong> <a href="https://developers.facebook.com/docs/whatsapp/cloud-api/webhooks">https://developers.facebook.com/docs/whatsapp/cloud-api/webhooks</a></li>
+    </ul>
+
+    <h2>Support</h2>
+    <ul>
+        <li><strong>Developer Community:</strong> <a href="https://developers.facebook.com/community">https://developers.facebook.com/community</a></li>
+        <li><strong>Business Help Center:</strong> <a href="https://www.facebook.com/business/help">https://www.facebook.com/business/help</a></li>
+        <li><strong>WhatsApp Help:</strong> <a href="https://faq.whatsapp.com">https://faq.whatsapp.com</a></li>
+    </ul>
+
+    <h2>Tools</h2>
+    <ul>
+        <li><strong>Graph API Explorer:</strong> <a href="https://developers.facebook.com/tools/explorer">https://developers.facebook.com/tools/explorer</a></li>
+        <li><strong>Webhook Tester:</strong> <a href="https://webhook.site">https://webhook.site</a></li>
+    </ul>
+
+    <div class="footer">
+        <p><strong>End of Documentation</strong></p>
+        <p>This document is compiled from Meta's official WhatsApp Business API documentation and best practices.</p>
+        <p>For the most up-to-date information, always refer to the official documentation at developers.facebook.com/docs/whatsapp</p>
+        <p style="margin-top: 20px;"><em>Generated: January 2024 | Version: Cloud API v18.0</em></p>
+    </div>
+
+</body>
+</html>

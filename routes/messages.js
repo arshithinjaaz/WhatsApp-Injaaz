@@ -6,6 +6,7 @@ const auth = require('../middleware/auth');
 router.use(auth); // All routes require authentication
 
 router.get('/', messageController.getMessages);
+router.post('/send', messageController.sendMessage);
 router.get('/:id', messageController.getMessage);
 
 module.exports = router;

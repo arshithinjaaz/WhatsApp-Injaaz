@@ -1,3 +1,4 @@
+const mongoose = require('mongoose');
 const Message = require('../models/Message');
 const Broadcast = require('../models/Broadcast');
 const Contact = require('../models/Contact');
@@ -5,6 +6,15 @@ const Ticket = require('../models/Ticket');
 
 exports.getOverview = async (req, res) => {
   try {
+    // Check if MongoDB is connected
+    if (mongoose.connection.readyState !== 1) {
+      return res.status(503).json({
+        success: false,
+        message: 'Database connection not available'
+      });
+    }
+
+    // req.user._id is already an ObjectId from mongoose, but ensure it's valid
     const userId = req.user._id;
 
     // Get message statistics
@@ -62,15 +72,25 @@ exports.getOverview = async (req, res) => {
       }
     });
   } catch (error) {
+    console.error('Analytics overview error:', error);
     res.status(500).json({
       success: false,
-      message: error.message
+      message: error.message || 'Failed to fetch analytics overview'
     });
   }
 };
 
 exports.getMessageStats = async (req, res) => {
   try {
+    // Check if MongoDB is connected
+    if (mongoose.connection.readyState !== 1) {
+      return res.status(503).json({
+        success: false,
+        message: 'Database connection not available'
+      });
+    }
+
+    // req.user._id is already an ObjectId from mongoose, but ensure it's valid
     const userId = req.user._id;
     const { days = 7 } = req.query;
 
@@ -103,9 +123,10 @@ exports.getMessageStats = async (req, res) => {
       data: stats
     });
   } catch (error) {
+    console.error('Message stats error:', error);
     res.status(500).json({
       success: false,
-      message: error.message
+      message: error.message || 'Failed to fetch message statistics'
     });
   }
 };
