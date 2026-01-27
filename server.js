@@ -47,7 +47,21 @@ try {
 }
 
 // Middleware
-app.use(helmet());
+app.use(helmet({
+  contentSecurityPolicy: {
+    directives: {
+      defaultSrc: ["'self'"],
+      styleSrc: ["'self'", "'unsafe-inline'"], // Allow inline styles (needed for React/Vite)
+      scriptSrc: ["'self'"], // Allow scripts from same origin
+      imgSrc: ["'self'", "data:", "https:"], // Allow images from same origin, data URIs, and HTTPS URLs
+      connectSrc: ["'self'"], // Allow API calls to same origin
+      fontSrc: ["'self'", "data:"], // Allow fonts from same origin and data URIs
+      objectSrc: ["'none'"], // Disallow plugins
+      mediaSrc: ["'self'"], // Allow media from same origin
+      frameSrc: ["'none'"], // Disallow iframes
+    },
+  },
+}));
 app.use(cors());
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
