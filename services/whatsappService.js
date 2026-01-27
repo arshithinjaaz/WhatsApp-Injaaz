@@ -468,7 +468,15 @@ class WhatsAppService {
 
       // Process status updates
       if (value.statuses) {
+        console.log(`📬 Found ${value.statuses.length} status update(s) in webhook`);
         for (const status of value.statuses) {
+          console.log(`   Processing status: ${JSON.stringify({
+            id: status.id,
+            status: status.status,
+            recipient_id: status.recipient_id,
+            timestamp: status.timestamp
+          })}`);
+          
           const statusData = {
             messageId: status.id,
             status: status.status, // sent, delivered, read, failed
@@ -483,6 +491,7 @@ class WhatsAppService {
               title: status.errors[0]?.title,
               message: status.errors[0]?.message
             };
+            console.log(`   ⚠️ Status has error: ${JSON.stringify(statusData.error)}`);
           }
 
           results.statuses.push(statusData);
@@ -494,6 +503,8 @@ class WhatsAppService {
             statusData.timestamp
           );
         }
+      } else {
+        console.log('📬 No statuses field in webhook value');
       }
     } catch (error) {
       console.error('Webhook processing error:', error);
@@ -507,9 +518,12 @@ class WhatsAppService {
    */
   async updateMessageStatus(messageId, status, timestamp) {
     try {
+      console.log(`🔍 Looking for message with whatsappMessageId: ${messageId}`);
+      
       const message = await Message.findOne({ whatsappMessageId: messageId });
       
       if (message) {
+        const oldStatus = message.status;
         message.status = status;
         
         if (status === 'sent') {
@@ -523,10 +537,37 @@ class WhatsAppService {
         }
         
         await message.save();
-        console.log(`📬 Message ${messageId} status updated to: ${status}`);
+        console.log(`✅ Message ${messageId} status updated: ${oldStatus} → ${status} (Contact: ${message.phoneNumber})`);
+      } else {
+        console.log(`⚠️ Message not found with whatsappMessageId: ${messageId}`);
+        console.log(`   Searching for similar message IDs...`);
+        
+        // Try to find messages with similar IDs (in case of format mismatch)
+        const similarMessages = await Message.find({
+          whatsappMessageId: { $regex: messageId.slice(-10) } // Last 10 chars
+        }).limit(5);
+        
+        if (similarMessages.length > 0) {
+          console.log(`   Found ${similarMessages.length} messages with similar IDs:`);
+          similarMessages.forEach(msg => {
+            console.log(`     - ${msg.whatsappMessageId} (status: ${msg.status})`);
+          });
+        } else {
+          console.log(`   No similar messages found. Recent messages:`);
+          const recentMessages = await Message.find()
+            .sort({ createdAt: -1 })
+            .limit(5)
+            .select('whatsappMessageId status phoneNumber createdAt');
+          recentMessages.forEach(msg => {
+            console.log(`     - ${msg.whatsappMessageId || 'NO ID'} (status: ${msg.status}, phone: ${msg.phoneNumber})`);
+          });
+        }
       }
     } catch (error) {
-      console.error('Error updating message status:', error);
+      console.error('❌ Error updating message status:', error);
+      console.error('   MessageId:', messageId);
+      console.error('   Status:', status);
+      console.error('   Error stack:', error.stack);
     }
   }
 
@@ -619,6 +660,102 @@ class WhatsAppService {
       return {
         success: false,
         error: error.response?.data?.error?.message || error.message
+      };
+    }
+  }
+
+  /**
+   * Test Meta API connection
+   * Verifies that credentials are valid and API is reachable
+   */
+  async testConnection() {
+    try {
+      if (this.testMode) {
+        return {
+          success: true,
+          connected: false,
+          mode: 'test',
+          message: 'Test mode enabled - no real API calls'
+        };
+      }
+
+      if (!this.apiToken || !this.phoneNumberId || !this.businessAccountId) {
+        return {
+          success: false,
+          connected: false,
+          error: 'Missing required credentials',
+          missing: [
+            !this.apiToken && 'API Token',
+            !this.phoneNumberId && 'Phone Number ID',
+            !this.businessAccountId && 'Business Account ID'
+          ].filter(Boolean)
+        };
+      }
+
+      // Test by fetching phone number info (lightweight API call)
+      const url = `${this.graphApiUrl}/${this.phoneNumberId}`;
+      
+      const response = await axios.get(url, {
+        headers: {
+          'Authorization': `Bearer ${this.apiToken}`
+        },
+        params: {
+          fields: 'id,display_phone_number,verified_name'
+        }
+      });
+
+      return {
+        success: true,
+        connected: true,
+        mode: 'production',
+        phoneNumber: response.data.display_phone_number || response.data.id,
+        verifiedName: response.data.verified_name,
+        message: 'Successfully connected to Meta WhatsApp API'
+      };
+    } catch (error) {
+      const errorData = error.response?.data?.error || {};
+      const errorCode = errorData.code;
+      const errorMessage = errorData.message || error.message;
+      
+      // Detect specific credential errors
+      let userFriendlyMessage = 'Failed to connect to Meta WhatsApp API.';
+      let hint = '';
+      
+      if (errorCode === 190 || errorMessage.includes('Invalid OAuth') || errorMessage.includes('access token')) {
+        userFriendlyMessage = '❌ Invalid Access Token';
+        hint = 'Your WHATSAPP_API_TOKEN is incorrect or expired. Please check your .env file and get a new token from Meta.';
+      } else if (errorCode === 100 || errorMessage.includes('Invalid phone number') || errorMessage.includes('phone_number_id')) {
+        userFriendlyMessage = '❌ Invalid Phone Number ID';
+        hint = 'Your WHATSAPP_PHONE_NUMBER_ID is incorrect. Please check your .env file and verify the Phone Number ID from Meta dashboard.';
+      } else if (errorCode === 100 || errorMessage.includes('business_account') || errorMessage.includes('Business Account')) {
+        userFriendlyMessage = '❌ Invalid Business Account ID';
+        hint = 'Your WHATSAPP_BUSINESS_ACCOUNT_ID is incorrect. Please check your .env file and verify the Business Account ID from Meta dashboard.';
+      } else if (errorCode === 803 || errorMessage.includes('permission') || errorMessage.includes('Permission')) {
+        userFriendlyMessage = '❌ Insufficient Permissions';
+        hint = 'Your access token does not have the required permissions. Generate a new token with whatsapp_business_messaging and whatsapp_business_management permissions.';
+      } else if (errorCode === 10 || errorMessage.includes('rate limit')) {
+        userFriendlyMessage = '⚠️ Rate Limit Exceeded';
+        hint = 'Too many API requests. Please wait a few minutes and try again.';
+      } else {
+        userFriendlyMessage = '❌ Connection Failed';
+        hint = `Error: ${errorMessage}. Please verify all credentials in your .env file are correct.`;
+      }
+      
+      return {
+        success: false,
+        connected: false,
+        error: errorMessage,
+        errorCode: errorCode,
+        errorType: errorData.type,
+        message: userFriendlyMessage,
+        hint: hint,
+        troubleshooting: [
+          '1. Verify WHATSAPP_API_TOKEN is correct and not expired',
+          '2. Check WHATSAPP_PHONE_NUMBER_ID matches your Meta dashboard',
+          '3. Verify WHATSAPP_BUSINESS_ACCOUNT_ID is correct',
+          '4. Ensure TEST_MODE=false in .env file',
+          '5. Restart server after changing .env file'
+        ]
       };
     }
   }

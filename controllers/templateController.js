@@ -8,7 +8,8 @@ exports.getTemplates = async (req, res) => {
   try {
     const { status, category, search, page = 1, limit = 20 } = req.query;
     
-    const query = { createdBy: req.user._id };
+    // Admin can see all templates, regular users only see their own
+    const query = req.user.role === 'admin' ? {} : { createdBy: req.user._id };
     
     if (status) {
       query.status = status;
@@ -26,6 +27,7 @@ exports.getTemplates = async (req, res) => {
     
     const [templates, total] = await Promise.all([
       Template.find(query)
+        .populate('createdBy', 'username email')
         .sort({ createdAt: -1 })
         .skip(skip)
         .limit(parseInt(limit)),
@@ -55,10 +57,13 @@ exports.getTemplates = async (req, res) => {
  */
 exports.getTemplate = async (req, res) => {
   try {
-    const template = await Template.findOne({
-      _id: req.params.id,
-      createdBy: req.user._id
-    });
+    const query = { _id: req.params.id };
+    // Admin can access any template, regular users only their own
+    if (req.user.role !== 'admin') {
+      query.createdBy = req.user._id;
+    }
+
+    const template = await Template.findOne(query).populate('createdBy', 'username email');
 
     if (!template) {
       return res.status(404).json({
@@ -156,10 +161,13 @@ exports.createTemplate = async (req, res) => {
  */
 exports.updateTemplate = async (req, res) => {
   try {
-    const template = await Template.findOne({
-      _id: req.params.id,
-      createdBy: req.user._id
-    });
+    const query = { _id: req.params.id };
+    // Admin can edit any template, regular users only their own
+    if (req.user.role !== 'admin') {
+      query.createdBy = req.user._id;
+    }
+
+    const template = await Template.findOne(query);
 
     if (!template) {
       return res.status(404).json({
@@ -224,10 +232,13 @@ exports.updateTemplate = async (req, res) => {
  */
 exports.deleteTemplate = async (req, res) => {
   try {
-    const template = await Template.findOne({
-      _id: req.params.id,
-      createdBy: req.user._id
-    });
+    const query = { _id: req.params.id };
+    // Admin can delete any template, regular users only their own
+    if (req.user.role !== 'admin') {
+      query.createdBy = req.user._id;
+    }
+
+    const template = await Template.findOne(query);
 
     if (!template) {
       return res.status(404).json({
@@ -265,10 +276,13 @@ exports.deleteTemplate = async (req, res) => {
  */
 exports.submitTemplate = async (req, res) => {
   try {
-    const template = await Template.findOne({
-      _id: req.params.id,
-      createdBy: req.user._id
-    });
+    const query = { _id: req.params.id };
+    // Admin can submit any template, regular users only their own
+    if (req.user.role !== 'admin') {
+      query.createdBy = req.user._id;
+    }
+
+    const template = await Template.findOne(query);
 
     if (!template) {
       return res.status(404).json({
@@ -383,10 +397,13 @@ exports.syncTemplates = async (req, res) => {
  */
 exports.checkTemplateStatus = async (req, res) => {
   try {
-    const template = await Template.findOne({
-      _id: req.params.id,
-      createdBy: req.user._id
-    });
+    const query = { _id: req.params.id };
+    // Admin can check any template, regular users only their own
+    if (req.user.role !== 'admin') {
+      query.createdBy = req.user._id;
+    }
+
+    const template = await Template.findOne(query);
 
     if (!template) {
       return res.status(404).json({

@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { useSearchParams } from 'react-router-dom'
-import { api } from '../services/api'
+import { useSearchParams, Link, useNavigate } from 'react-router-dom'
+import { api, contactApi, templateApi, broadcastApi } from '../services/api'
 import toast from 'react-hot-toast'
 import {
   Search,
@@ -14,7 +14,11 @@ import {
   Phone,
   Video,
   ArrowLeft,
-  Menu
+  Menu,
+  AlertTriangle,
+  FileText,
+  X,
+  Mail
 } from 'lucide-react'
 import { format, isToday, isYesterday } from 'date-fns'
 
@@ -25,9 +29,11 @@ const WHATSAPP_DARK_GREEN = '#054d44'
 
 export default function WhatsAppDashboard() {
   const [searchParams] = useSearchParams()
+  const navigate = useNavigate()
   const [selectedChat, setSelectedChat] = useState(null)
   const [searchQuery, setSearchQuery] = useState('')
   const [showSidebar, setShowSidebar] = useState(true)
+  const [showContactDetails, setShowContactDetails] = useState(false)
 
   // Get contact ID from URL query parameter
   const contactIdFromUrl = searchParams.get('contact')
@@ -48,6 +54,7 @@ export default function WhatsAppDashboard() {
       const response = await api.get('/messages')
       return response.data.data || []
     },
+    refetchInterval: 10000, // Refetch every 10 seconds to get status updates
   })
 
   // Auto-select contact from URL parameter
@@ -163,11 +170,40 @@ export default function WhatsAppDashboard() {
 
   const getReadReceipt = (status) => {
     if (status === 'read') {
-      return <CheckCheck className="w-4 h-4 text-blue-500" />
+      return (
+        <CheckCheck 
+          className="w-4 h-4 text-blue-500" 
+          title="Read"
+        />
+      )
     } else if (status === 'delivered') {
-      return <CheckCheck className="w-4 h-4 text-gray-500" />
+      return (
+        <CheckCheck 
+          className="w-4 h-4 text-gray-500" 
+          title="Delivered"
+        />
+      )
     } else if (status === 'sent') {
-      return <Check className="w-4 h-4 text-gray-500" />
+      return (
+        <Check 
+          className="w-4 h-4 text-gray-500" 
+          title="Sent (waiting for delivery)"
+        />
+      )
+    } else if (status === 'pending') {
+      return (
+        <Check 
+          className="w-4 h-4 text-gray-400" 
+          title="Pending"
+        />
+      )
+    } else if (status === 'failed') {
+      return (
+        <X 
+          className="w-4 h-4 text-red-500" 
+          title="Failed"
+        />
+      )
     }
     return null
   }
@@ -300,22 +336,25 @@ export default function WhatsAppDashboard() {
             <>
               {/* Chat Header */}
               <div className="bg-[#075e54] text-white px-4 py-3 flex items-center justify-between shadow-sm">
-                <div className="flex items-center space-x-3">
+                <div className="flex items-center space-x-3 flex-1 min-w-0">
                   <button
                     onClick={() => setSelectedChat(null)}
-                    className="lg:hidden p-2 hover:bg-[#054d44] rounded-full"
+                    className="lg:hidden p-2 hover:bg-[#054d44] rounded-full flex-shrink-0"
                   >
                     <ArrowLeft className="w-5 h-5" />
                   </button>
-                  <div className="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center text-white font-semibold">
+                  <div className="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center text-white font-semibold flex-shrink-0">
                     {selectedConversation?.contact?.name?.charAt(0) || selectedConversation?.phoneNumber?.charAt(0) || 'U'}
                   </div>
-                  <div>
-                    <h3 className="font-semibold">
+                  <button
+                    onClick={() => setShowContactDetails(true)}
+                    className="flex-1 min-w-0 text-left hover:bg-[#054d44] rounded-lg px-2 py-1 transition-colors"
+                  >
+                    <h3 className="font-semibold truncate">
                       {selectedConversation?.contact?.name || selectedConversation?.phoneNumber || 'Unknown'}
                     </h3>
-                    <p className="text-xs text-white/80">Click here for contact info</p>
-                  </div>
+                    <p className="text-xs text-white/80 truncate">Click here for contact info</p>
+                  </button>
                 </div>
                 <div className="flex items-center space-x-2">
                   <button className="p-2 hover:bg-[#054d44] rounded-full">
@@ -337,7 +376,8 @@ export default function WhatsAppDashboard() {
               }}>
                 <div className="space-y-2">
                   {selectedChatMessages.map((message, index) => {
-                    const isOutbound = message.type === 'broadcast' || (message.type === 'manual' && message.broadcastId)
+                    // Outbound messages: broadcast, manual (sent by you), or chatbot (sent by system)
+                    const isOutbound = message.type === 'broadcast' || message.type === 'manual' || message.type === 'chatbot'
                     const prevMessage = index > 0 ? selectedChatMessages[index - 1] : null
                     const showDate = !prevMessage || 
                       new Date(message.createdAt).toDateString() !== new Date(prevMessage.createdAt).toDateString()
@@ -385,9 +425,174 @@ export default function WhatsAppDashboard() {
               <MessageInputComponent 
                 contactId={selectedConversation?.contact?._id}
                 phoneNumber={selectedConversation?.phoneNumber || selectedConversation?.contact?.phoneNumber}
+                contactName={selectedConversation?.contact?.name}
               />
             </>
           )}
+        </div>
+      </div>
+
+      {/* Contact Details Modal */}
+      {showContactDetails && selectedConversation?.contact && (
+        <ContactDetailsModal
+          contact={selectedConversation.contact}
+          onClose={() => setShowContactDetails(false)}
+        />
+      )}
+    </div>
+  )
+}
+
+// Contact Details Modal Component
+function ContactDetailsModal({ contact, onClose }) {
+  const navigate = useNavigate()
+  const { data: contactDetails } = useQuery({
+    queryKey: ['contact', contact._id],
+    queryFn: () => contactApi.getById(contact._id).then(res => res.data),
+    enabled: !!contact._id,
+  })
+
+  const fullContact = contactDetails?.data || contact
+
+  return (
+    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4" onClick={onClose}>
+      <div className="bg-white rounded-xl shadow-xl max-w-md w-full p-6 max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
+        <div className="flex items-center justify-between mb-6">
+          <h2 className="text-2xl font-bold text-gray-900">Contact Info</h2>
+          <button
+            onClick={onClose}
+            className="p-2 hover:bg-gray-100 rounded-full text-gray-500"
+          >
+            <X className="w-5 h-5" />
+          </button>
+        </div>
+
+        <div className="space-y-6">
+          {/* Profile Section */}
+          <div className="flex flex-col items-center">
+            <div className="w-24 h-24 rounded-full bg-primary-100 flex items-center justify-center text-primary-600 text-3xl font-bold mb-4">
+              {fullContact.name?.charAt(0) || 'U'}
+            </div>
+            <h3 className="text-xl font-semibold text-gray-900">{fullContact.name}</h3>
+            {fullContact.phoneNumber && (
+              <p className="text-gray-600 mt-1">{fullContact.phoneNumber}</p>
+            )}
+          </div>
+
+          {/* Contact Information */}
+          <div className="space-y-4">
+            {fullContact.email && (
+              <div className="flex items-center space-x-3 p-3 bg-gray-50 rounded-lg">
+                <div className="w-10 h-10 rounded-full bg-gray-200 flex items-center justify-center">
+                  <Mail className="w-5 h-5 text-gray-600" />
+                </div>
+                <div className="flex-1">
+                  <p className="text-xs text-gray-500">Email</p>
+                  <p className="text-sm font-medium text-gray-900">{fullContact.email}</p>
+                </div>
+              </div>
+            )}
+
+            {fullContact.phoneNumber && (
+              <div className="flex items-center space-x-3 p-3 bg-gray-50 rounded-lg">
+                <div className="w-10 h-10 rounded-full bg-gray-200 flex items-center justify-center">
+                  <Phone className="w-5 h-5 text-gray-600" />
+                </div>
+                <div className="flex-1">
+                  <p className="text-xs text-gray-500">Phone Number</p>
+                  <p className="text-sm font-medium text-gray-900">{fullContact.phoneNumber}</p>
+                </div>
+              </div>
+            )}
+
+            {/* Tags */}
+            {fullContact.tags && fullContact.tags.length > 0 && (
+              <div className="p-3 bg-gray-50 rounded-lg">
+                <p className="text-xs text-gray-500 mb-2">Tags</p>
+                <div className="flex flex-wrap gap-2">
+                  {fullContact.tags.map((tag) => (
+                    <span
+                      key={tag._id}
+                      className="px-3 py-1 text-xs rounded-full font-medium"
+                      style={{ backgroundColor: `${tag.color}20`, color: tag.color }}
+                    >
+                      {tag.name}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Status */}
+            <div className="p-3 bg-gray-50 rounded-lg">
+              <p className="text-xs text-gray-500 mb-2">Status</p>
+              <div className="flex items-center space-x-2">
+                <span className={`px-3 py-1 text-xs rounded-full font-medium ${
+                  fullContact.isActive
+                    ? 'bg-green-100 text-green-700'
+                    : 'bg-gray-100 text-gray-700'
+                }`}>
+                  {fullContact.isActive ? 'Active' : 'Inactive'}
+                </span>
+                {fullContact.optedOut && (
+                  <span className="px-3 py-1 text-xs rounded-full font-medium bg-red-100 text-red-700">
+                    Opted Out
+                  </span>
+                )}
+              </div>
+            </div>
+
+            {/* Message Stats */}
+            {(fullContact.totalMessagesSent > 0 || fullContact.totalMessagesReceived > 0) && (
+              <div className="p-3 bg-gray-50 rounded-lg">
+                <p className="text-xs text-gray-500 mb-2">Message Statistics</p>
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <p className="text-sm font-medium text-gray-900">{fullContact.totalMessagesSent || 0}</p>
+                    <p className="text-xs text-gray-500">Sent</p>
+                  </div>
+                  <div>
+                    <p className="text-sm font-medium text-gray-900">{fullContact.totalMessagesReceived || 0}</p>
+                    <p className="text-xs text-gray-500">Received</p>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Last Message */}
+            {fullContact.lastMessageAt && (
+              <div className="p-3 bg-gray-50 rounded-lg">
+                <p className="text-xs text-gray-500 mb-1">Last Message</p>
+                <p className="text-sm text-gray-900">
+                  {new Date(fullContact.lastMessageAt).toLocaleString()}
+                </p>
+                {fullContact.lastMessageType && (
+                  <p className="text-xs text-gray-500 mt-1">
+                    Type: {fullContact.lastMessageType === 'inbound' ? 'Received' : 'Sent'}
+                  </p>
+                )}
+              </div>
+            )}
+          </div>
+
+          {/* Actions */}
+          <div className="flex space-x-3 pt-4 border-t">
+            <button
+              onClick={() => {
+                navigate(`/home/contacts`)
+                onClose()
+              }}
+              className="btn btn-secondary flex-1"
+            >
+              View in Contacts
+            </button>
+            <button
+              onClick={onClose}
+              className="btn btn-primary flex-1"
+            >
+              Close
+            </button>
+          </div>
         </div>
       </div>
     </div>
@@ -395,9 +600,18 @@ export default function WhatsAppDashboard() {
 }
 
 // Message Input Component
-function MessageInputComponent({ contactId, phoneNumber }) {
+function MessageInputComponent({ contactId, phoneNumber, contactName }) {
   const [message, setMessage] = useState('')
+  const [showTemplateModal, setShowTemplateModal] = useState(false)
   const queryClient = useQueryClient()
+
+  const { data: sendStatusData } = useQuery({
+    queryKey: ['send-status', contactId],
+    queryFn: () => contactApi.getSendStatus(contactId).then(res => res.data),
+    enabled: !!contactId,
+  })
+  const sendStatus = sendStatusData?.data
+  const canSendNormalMessage = sendStatus?.canSendNormalMessage !== false
 
   const sendMessageMutation = useMutation({
     mutationFn: async (text) => {
@@ -418,24 +632,64 @@ function MessageInputComponent({ contactId, phoneNumber }) {
       setMessage('')
       queryClient.invalidateQueries(['whatsapp-messages'])
       queryClient.invalidateQueries(['whatsapp-contacts'])
+      queryClient.invalidateQueries(['send-status', contactId])
       toast.success('Message sent successfully')
     },
     onError: (error) => {
+      const code = error.response?.data?.code
       const errorMessage = error.response?.data?.message || error.message || 'Failed to send message'
       console.error('❌ Send message error:', error.response?.data || error)
-      toast.error(errorMessage)
+      if (code === 'WINDOW_CLOSED') {
+        toast.error(
+          errorMessage + ' Use Broadcasts to send an approved template message.',
+          { duration: 6000 }
+        )
+        queryClient.invalidateQueries(['send-status', contactId])
+      } else {
+        toast.error(errorMessage)
+      }
     },
   })
 
   const handleSend = (e) => {
     e.preventDefault()
     if (!message.trim() || !phoneNumber) return
-    
+    if (!canSendNormalMessage) return
     sendMessageMutation.mutate(message.trim())
   }
 
   return (
     <div className="bg-gray-50 px-4 py-3 border-t border-gray-200">
+      {contactId && sendStatus && !canSendNormalMessage && (
+        <div className="mb-3 px-3 py-2 bg-amber-50 border border-amber-200 rounded-lg">
+          <div className="flex items-start gap-2 mb-2">
+            <AlertTriangle className="w-5 h-5 text-amber-600 flex-shrink-0 mt-0.5" />
+            <div className="flex-1 min-w-0">
+              <p className="text-sm font-medium text-amber-800">24-hour window closed</p>
+              <p className="text-sm text-amber-700 mt-0.5">
+                {sendStatus.hint}
+              </p>
+            </div>
+          </div>
+          <button
+            onClick={() => setShowTemplateModal(true)}
+            className="w-full mt-2 px-4 py-2 bg-primary-600 text-white text-sm font-medium rounded-lg hover:bg-primary-700 transition-colors flex items-center justify-center gap-2"
+          >
+            <FileText className="w-4 h-4" />
+            Send Template Message
+          </button>
+        </div>
+      )}
+      
+      {/* Template Send Modal */}
+      {showTemplateModal && (
+        <SendTemplateModal
+          contactId={contactId}
+          contactName={contactName}
+          phoneNumber={phoneNumber}
+          onClose={() => setShowTemplateModal(false)}
+        />
+      )}
       <form onSubmit={handleSend} className="flex items-center space-x-2">
         <button 
           type="button"
@@ -453,18 +707,197 @@ function MessageInputComponent({ contactId, phoneNumber }) {
           type="text"
           value={message}
           onChange={(e) => setMessage(e.target.value)}
-          placeholder="Type a message"
-          className="flex-1 px-4 py-2 bg-white border border-gray-300 rounded-full text-sm focus:outline-none focus:border-[#075e54]"
-          disabled={sendMessageMutation.isPending || !phoneNumber}
+          placeholder={canSendNormalMessage ? 'Type a message' : 'Use Broadcasts to send a template'}
+          className="flex-1 px-4 py-2 bg-white border border-gray-300 rounded-full text-sm focus:outline-none focus:border-[#075e54] disabled:bg-gray-100"
+          disabled={sendMessageMutation.isPending || !phoneNumber || !canSendNormalMessage}
         />
         <button 
           type="submit"
-          disabled={!message.trim() || sendMessageMutation.isPending || !phoneNumber}
+          disabled={!message.trim() || sendMessageMutation.isPending || !phoneNumber || !canSendNormalMessage}
           className="p-2 bg-[#075e54] text-white rounded-full hover:bg-[#054d44] disabled:opacity-50 disabled:cursor-not-allowed"
         >
           <Send className="w-5 h-5" />
         </button>
       </form>
+    </div>
+  )
+}
+
+// Send Template Modal Component
+function SendTemplateModal({ contactId, contactName, phoneNumber, onClose }) {
+  const [selectedTemplateId, setSelectedTemplateId] = useState('')
+  const [templateVariables, setTemplateVariables] = useState({})
+  const queryClient = useQueryClient()
+
+  // Fetch approved templates
+  const { data: templatesData } = useQuery({
+    queryKey: ['templates', 'approved'],
+    queryFn: async () => {
+      const response = await templateApi.getAll({ status: 'APPROVED' })
+      return response.data
+    },
+  })
+
+  const templates = templatesData?.data || []
+  const selectedTemplate = templates.find(t => t._id === selectedTemplateId)
+
+  const sendTemplateMutation = useMutation({
+    mutationFn: (data) => broadcastApi.send(data),
+    onSuccess: () => {
+      queryClient.invalidateQueries(['whatsapp-messages'])
+      queryClient.invalidateQueries(['broadcasts'])
+      queryClient.invalidateQueries(['send-status', contactId])
+      toast.success('Template message sent successfully!')
+      onClose()
+    },
+    onError: (error) => {
+      toast.error(error.response?.data?.message || 'Failed to send template message')
+    },
+  })
+
+  const handleVariableChange = (index, value) => {
+    setTemplateVariables({
+      ...templateVariables,
+      [index]: value
+    })
+  }
+
+  const handleSend = (e) => {
+    e.preventDefault()
+    if (!selectedTemplateId) {
+      toast.error('Please select a template')
+      return
+    }
+
+    // Use contact name as default for first variable if template has variables
+    const vars = { ...templateVariables }
+    if (selectedTemplate?.components?.body?.variables?.length > 0 && !vars['1'] && contactName) {
+      vars['1'] = contactName
+    }
+
+    sendTemplateMutation.mutate({
+      name: `Template to ${contactName || phoneNumber}`,
+      templateId: selectedTemplateId,
+      templateVariables: vars,
+      contactIds: [contactId]
+    })
+  }
+
+  return (
+    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+      <div className="bg-white rounded-xl shadow-xl max-w-md w-full p-6 max-h-[90vh] overflow-y-auto">
+        <div className="flex items-center justify-between mb-4">
+          <h2 className="text-xl font-bold text-gray-900">Send Template Message</h2>
+          <button
+            onClick={onClose}
+            className="p-1 hover:bg-gray-100 rounded-full text-gray-500"
+          >
+            <X className="w-5 h-5" />
+          </button>
+        </div>
+
+        <form onSubmit={handleSend} className="space-y-4">
+          {/* Template Selection */}
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-2">
+              Select Template <span className="text-red-500">*</span>
+            </label>
+            <select
+              value={selectedTemplateId}
+              onChange={(e) => {
+                setSelectedTemplateId(e.target.value)
+                setTemplateVariables({})
+              }}
+              className="input"
+              required
+            >
+              <option value="">Choose a template...</option>
+              {templates.map((template) => (
+                <option key={template._id} value={template._id}>
+                  {template.name} ({template.category})
+                </option>
+              ))}
+            </select>
+            {templates.length === 0 && (
+              <p className="mt-2 text-sm text-gray-500">
+                No approved templates found. <Link to="/home/templates" className="text-primary-600 underline">Create one</Link>
+              </p>
+            )}
+          </div>
+
+          {/* Template Preview */}
+          {selectedTemplate && (
+            <div className="p-3 bg-gray-50 rounded-lg">
+              <h4 className="text-sm font-medium text-gray-700 mb-2">Preview</h4>
+              <div className="bg-[#e5ddd5] rounded-lg p-3">
+                <div className="bg-white rounded-lg shadow p-3 max-w-xs">
+                  {selectedTemplate.components?.header?.text && (
+                    <p className="font-semibold text-gray-900 mb-1 text-sm">
+                      {selectedTemplate.components.header.text}
+                    </p>
+                  )}
+                  <p className="text-sm text-gray-800 whitespace-pre-wrap">
+                    {selectedTemplate.components?.body?.text}
+                  </p>
+                  {selectedTemplate.components?.footer?.text && (
+                    <p className="text-xs text-gray-500 mt-2">
+                      {selectedTemplate.components.footer.text}
+                    </p>
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Variable Inputs */}
+          {selectedTemplate?.components?.body?.variables?.length > 0 && (
+            <div className="space-y-3">
+              <h4 className="text-sm font-medium text-gray-700">Personalization</h4>
+              {selectedTemplate.components.body.variables.map((variable) => (
+                <div key={variable.index}>
+                  <label className="block text-xs text-gray-600 mb-1">
+                    {`{{${variable.index}}}`} {variable.example && `(e.g., ${variable.example})`}
+                  </label>
+                  <input
+                    type="text"
+                    value={templateVariables[variable.index] || (variable.index === 1 && contactName ? contactName : '')}
+                    onChange={(e) => handleVariableChange(variable.index, e.target.value)}
+                    className="input text-sm"
+                    placeholder={variable.example || `Value for {{${variable.index}}}`}
+                    required
+                  />
+                </div>
+              ))}
+            </div>
+          )}
+
+          {/* Recipient Info */}
+          <div className="p-2 bg-blue-50 rounded-lg">
+            <p className="text-xs text-blue-800">
+              <strong>To:</strong> {contactName || phoneNumber}
+            </p>
+          </div>
+
+          {/* Actions */}
+          <div className="flex space-x-3 pt-4">
+            <button
+              type="button"
+              onClick={onClose}
+              className="btn btn-secondary flex-1"
+              disabled={sendTemplateMutation.isPending}
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              className="btn btn-primary flex-1"
+              disabled={!selectedTemplateId || sendTemplateMutation.isPending}
+            >
+              {sendTemplateMutation.isPending ? 'Sending...' : 'Send Template'}
+            </button>
+          </div>
+        </form>
+      </div>
     </div>
   )
 }

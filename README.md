@@ -53,49 +53,31 @@ whatsapp-injaaz/
 
 ## Quick Start
 
-### Backend Setup
+**See [QUICK_START.md](./QUICK_START.md) for the simplest 3-step guide!**
 
-1. Install dependencies:
+Or follow the detailed guide: [docs/START_APPLICATION.md](./docs/START_APPLICATION.md)
+
+**TL;DR:**
 ```bash
-npm install
+npm install && cd frontend && npm install && cd ..
+copy .env.example .env
+npm run seed        # Creates test user: admin@test.com / admin123
+npm run dev:all     # Starts both backend + frontend together! 🚀
+# Open http://localhost:3001
+# Login: admin@test.com / admin123
 ```
 
-2. Create `.env` file (see `.env.example`):
-```env
-PORT=3000
-MONGODB_URI=mongodb://localhost:27017/whatsapp-injaaz
-JWT_SECRET=your-secret-key
-WHATSAPP_API_URL=your-whatsapp-api-endpoint
-WHATSAPP_API_TOKEN=your-api-token
-```
+**Admin Credentials:**
+- **Seed Script:** `admin@test.com` / `admin123`
+- **Create Admin:** `admin@injaaz.com` / `admin123`
 
-3. Start the backend server:
+See [ADMIN_CREDENTIALS.md](./ADMIN_CREDENTIALS.md) for details.
+
+**Or start separately:**
 ```bash
-npm run dev
+npm run dev         # Terminal 1: Backend (port 3000)
+cd frontend && npm run dev  # Terminal 2: Frontend (port 3001)
 ```
-
-Backend will run on `http://localhost:3000`
-
-### Frontend Dashboard Setup
-
-1. Navigate to frontend directory:
-```bash
-cd frontend
-npm install
-```
-
-2. Start the development server:
-```bash
-npm run dev
-```
-
-Dashboard will run on `http://localhost:3001`
-
-### Access the Dashboard
-
-1. Register a new user via API or create one directly in the database
-2. Login at `http://localhost:3001/login`
-3. Start managing your WhatsApp campaigns!
 
 ## API Endpoints
 
@@ -147,6 +129,7 @@ The web dashboard provides a user-friendly interface for:
 
 ## Documentation
 
+- [**How to Start the Application**](./docs/START_APPLICATION.md) - Step-by-step guide to run backend, frontend, and services
 - [API Documentation](./API_DOCUMENTATION.md) - Complete API reference
 - [Setup Guide](./SETUP_GUIDE.md) - Detailed setup instructions
 - [Project Plan](./PROJECT_PLAN.md) - Architecture and design decisions

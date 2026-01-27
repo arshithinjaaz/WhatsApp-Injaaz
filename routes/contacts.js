@@ -9,6 +9,7 @@ router.get('/', contactController.getContacts);
 router.post('/', contactController.createContact);
 
 // More specific routes must come before /:id
+router.get('/:id/send-status', contactController.getSendStatus);
 router.post('/:id/tags', contactController.addTagsToContact);
 router.delete('/:id/tags', contactController.removeTagsFromContact);
 router.post('/:id/opt-out', contactController.optOutContact);

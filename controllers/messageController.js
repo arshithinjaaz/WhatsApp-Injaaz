@@ -3,6 +3,17 @@ const Message = require('../models/Message');
 const Contact = require('../models/Contact');
 const whatsappService = require('../services/whatsappService');
 
+/**
+ * Check if contact is within 24-hour customer service window (can receive normal text messages).
+ * Window is open when the contact last sent an inbound message within 24 hours.
+ */
+function isWithin24HourWindow(contact) {
+  if (!contact || !contact.lastMessageAt) return false;
+  if (contact.lastMessageType !== 'inbound') return false;
+  const hoursSince = (Date.now() - new Date(contact.lastMessageAt).getTime()) / (1000 * 60 * 60);
+  return hoursSince < 24;
+}
+
 exports.getMessages = async (req, res) => {
   try {
     // Check if MongoDB is connected
@@ -108,19 +119,14 @@ exports.sendMessage = async (req, res) => {
       });
     }
 
-    // Get or create contact
+    // Get or create contact (admin can use any contact)
+    const contactQuery = req.user.role === 'admin' ? {} : { createdBy: req.user._id };
     let contact = null;
     if (contactId) {
-      contact = await Contact.findOne({ 
-        _id: contactId,
-        createdBy: req.user._id 
-      });
+      contact = await Contact.findOne({ _id: contactId, ...contactQuery });
       console.log('🔍 Contact lookup by ID:', contactId, contact ? 'Found' : 'Not found');
     } else {
-      contact = await Contact.findOne({ 
-        phoneNumber,
-        createdBy: req.user._id 
-      });
+      contact = await Contact.findOne({ phoneNumber, ...contactQuery });
       console.log('🔍 Contact lookup by phone:', phoneNumber, contact ? 'Found' : 'Not found');
     }
 
@@ -137,6 +143,16 @@ exports.sendMessage = async (req, res) => {
       return res.status(400).json({
         success: false,
         message: 'This contact has opted out of receiving messages'
+      });
+    }
+
+    // 24-hour window check: normal messages only allowed when contact messaged us within 24h
+    if (!isWithin24HourWindow(contact)) {
+      return res.status(400).json({
+        success: false,
+        code: 'WINDOW_CLOSED',
+        message: 'The 24-hour customer service window has closed for this contact. Use an approved template to send a message (via Broadcasts), or ask this contact to message you first to reopen the window.',
+        hint: 'Use a template'
       });
     }
 

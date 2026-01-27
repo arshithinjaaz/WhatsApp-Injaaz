@@ -83,11 +83,21 @@ router.get('/detailed', async (req, res) => {
   // Check WhatsApp Service
   try {
     const whatsappConfig = whatsappService.isConfigured();
+    const connectionTest = await whatsappService.testConnection();
+    
     checks.checks.whatsapp = {
-      status: whatsappConfig.configured ? 'configured' : 'not_configured',
-      mode: whatsappConfig.mode,
-      missing: whatsappConfig.missing || []
+      status: connectionTest.connected ? 'connected' : 
+              whatsappConfig.configured ? 'configured' : 'not_configured',
+      mode: connectionTest.mode || whatsappConfig.mode,
+      connected: connectionTest.connected || false,
+      message: connectionTest.message,
+      missing: whatsappConfig.missing || [],
+      error: connectionTest.error
     };
+
+    if (!connectionTest.connected && !whatsappService.testMode) {
+      checks.status = checks.status === 'healthy' ? 'degraded' : checks.status;
+    }
   } catch (error) {
     checks.checks.whatsapp = {
       status: 'error',
@@ -131,6 +141,50 @@ router.get('/ready', async (req, res) => {
  */
 router.get('/live', (req, res) => {
   res.status(200).json({ status: 'alive' });
+});
+
+/**
+ * Test WhatsApp Meta API connection
+ */
+router.get('/whatsapp/test', async (req, res) => {
+  try {
+    const result = await whatsappService.testConnection();
+    
+    if (result.connected) {
+      res.json({
+        success: true,
+        message: result.message,
+        data: {
+          connected: true,
+          mode: result.mode,
+          phoneNumber: result.phoneNumber,
+          verifiedName: result.verifiedName
+        }
+      });
+    } else {
+      res.status(400).json({
+        success: false,
+        message: result.message || 'WhatsApp API connection failed',
+        data: {
+          connected: false,
+          mode: result.mode,
+          error: result.error,
+          errorCode: result.errorCode,
+          errorType: result.errorType,
+          hint: result.hint,
+          troubleshooting: result.troubleshooting,
+          missing: result.missing
+        }
+      });
+    }
+  } catch (error) {
+    logger.logError(error);
+    res.status(500).json({
+      success: false,
+      message: 'Error testing WhatsApp connection',
+      error: error.message
+    });
+  }
 });
 
 module.exports = router;

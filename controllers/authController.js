@@ -9,7 +9,7 @@ const generateToken = (id) => {
 
 exports.register = async (req, res) => {
   try {
-    const { username, email, password } = req.body;
+    const { username, email, password, adminSecret } = req.body;
 
     // Check if user exists
     const existingUser = await User.findOne({
@@ -23,11 +23,23 @@ exports.register = async (req, res) => {
       });
     }
 
+    // Check if this is the first user (make them admin automatically)
+    const userCount = await User.countDocuments();
+    const isFirstUser = userCount === 0;
+
+    // Check admin secret if provided (from .env ADMIN_SECRET)
+    const adminSecretFromEnv = process.env.ADMIN_SECRET;
+    const isAdminSecretValid = adminSecretFromEnv && adminSecret === adminSecretFromEnv;
+
+    // Determine role: first user OR valid admin secret = admin
+    const role = (isFirstUser || isAdminSecretValid) ? 'admin' : 'user';
+
     // Create user
     const user = new User({
       username,
       email,
-      password
+      password,
+      role
     });
 
     await user.save();

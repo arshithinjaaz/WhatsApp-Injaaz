@@ -1,6 +1,7 @@
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom'
 import { AuthProvider, useAuth } from './contexts/AuthContext'
 import Login from './pages/Login'
+import Register from './pages/Register'
 import Dashboard from './pages/Dashboard'
 import InitialDashboard from './pages/InitialDashboard'
 import WhatsAppDashboard from './pages/WhatsAppDashboard'
@@ -13,6 +14,7 @@ import Tags from './pages/Tags'
 import Analytics from './pages/Analytics'
 import TeamInbox from './pages/TeamInbox'
 import Templates from './pages/Templates'
+import Users from './pages/Users'
 import Layout from './components/Layout'
 
 function PrivateRoute({ children }) {
@@ -44,10 +46,8 @@ function PublicRoute({ children }) {
     )
   }
   
-  if (user) {
-    return <Navigate to="/home" replace />
-  }
-  
+  // Allow login/register pages to handle their own redirects
+  // This way login page always shows first, then redirects if user is already authenticated
   return children
 }
 
@@ -64,6 +64,14 @@ function AppRoutes() {
         element={
           <PublicRoute>
             <Login />
+          </PublicRoute>
+        } 
+      />
+      <Route 
+        path="/register" 
+        element={
+          <PublicRoute>
+            <Register />
           </PublicRoute>
         } 
       />
@@ -87,6 +95,7 @@ function AppRoutes() {
         <Route path="analytics" element={<Analytics />} />
         <Route path="inbox" element={<TeamInbox />} />
         <Route path="templates" element={<Templates />} />
+        <Route path="users" element={<Users />} />
       </Route>
       {/* Redirect all other routes to login if not authenticated */}
       <Route path="*" element={<Navigate to="/login" replace />} />

@@ -44,7 +44,18 @@ router.post('/', express.raw({ type: 'application/json' }), async (req, res) => 
       webhookData = rawBody;
     }
 
-    console.log('📥 Webhook event received:', JSON.stringify(webhookData, null, 2));
+    console.log('📥 Webhook event received');
+    console.log('   Entry count:', webhookData.entry?.length || 0);
+    if (webhookData.entry?.[0]?.changes?.[0]?.value) {
+      const value = webhookData.entry[0].changes[0].value;
+      console.log('   Has messages:', !!value.messages);
+      console.log('   Has statuses:', !!value.statuses);
+      if (value.statuses) {
+        console.log('   Status count:', value.statuses.length);
+      }
+    }
+    // Full payload logged for debugging (can be verbose)
+    // console.log('📥 Full webhook payload:', JSON.stringify(webhookData, null, 2));
 
     // Always respond 200 quickly (Meta expects fast response)
     res.status(200).send('EVENT_RECEIVED');
@@ -71,9 +82,18 @@ async function processWebhookAsync(webhookData) {
       await handleIncomingMessage(message);
     }
 
-    // Log status updates
-    for (const status of results.statuses) {
-      console.log(`📬 Status update: ${status.messageId} -> ${status.status}`);
+    // Process status updates
+    if (results.statuses.length > 0) {
+      console.log(`📬 Processing ${results.statuses.length} status update(s)`);
+      for (const status of results.statuses) {
+        console.log(`   📬 Status update: ${status.messageId} -> ${status.status} (recipient: ${status.recipientId})`);
+        if (status.error) {
+          console.log(`   ⚠️ Status error: ${JSON.stringify(status.error)}`);
+        }
+        // Status is already updated by whatsappService.updateMessageStatus in processWebhook
+      }
+    } else {
+      console.log('📬 No status updates in this webhook payload');
     }
   } catch (error) {
     console.error('Async webhook processing error:', error);
@@ -114,6 +134,12 @@ async function handleIncomingMessage(messageData) {
       // createdBy would need a system user
     });
 
+    // Update contact's 24-hour window: last inbound message time
+    contact.lastMessageAt = new Date();
+    contact.lastMessageType = 'inbound';
+    contact.totalMessagesReceived = (contact.totalMessagesReceived || 0) + 1;
+    await contact.save();
+
     // Process with chatbot if text message
     if (messageData.text) {
       const chatbotResponse = await chatbotService.processMessage(
@@ -146,10 +172,52 @@ router.get('/status', (req, res) => {
     success: true,
     webhook: {
       url: `${req.protocol}://${req.get('host')}/api/webhook`,
-      verifyToken: process.env.WEBHOOK_VERIFY_TOKEN ? '****' + process.env.WEBHOOK_VERIFY_TOKEN.slice(-4) : 'not set'
+      verifyToken: process.env.WEBHOOK_VERIFY_TOKEN ? '****' + process.env.WEBHOOK_VERIFY_TOKEN.slice(-4) : 'not set',
+      note: 'Make sure "message_status" is subscribed in Meta dashboard'
     },
-    whatsapp: config
+    whatsapp: config,
+    instructions: {
+      metaDashboard: 'Go to Meta for Developers → Your App → WhatsApp → Configuration',
+      subscribeTo: ['messages', 'message_status'],
+      verifyToken: 'Must match WEBHOOK_VERIFY_TOKEN in .env'
+    }
   });
+});
+
+/**
+ * Test endpoint to check recent messages and their status
+ */
+router.get('/test-status', async (req, res) => {
+  try {
+    const recentMessages = await Message.find()
+      .sort({ createdAt: -1 })
+      .limit(10)
+      .select('whatsappMessageId status phoneNumber message createdAt sentAt deliveredAt readAt')
+      .populate('contact', 'name phoneNumber');
+    
+    res.json({
+      success: true,
+      count: recentMessages.length,
+      messages: recentMessages.map(msg => ({
+        id: msg._id,
+        whatsappMessageId: msg.whatsappMessageId,
+        status: msg.status,
+        phoneNumber: msg.phoneNumber,
+        contact: msg.contact?.name || 'N/A',
+        createdAt: msg.createdAt,
+        sentAt: msg.sentAt,
+        deliveredAt: msg.deliveredAt,
+        readAt: msg.readAt,
+        hasWhatsAppId: !!msg.whatsappMessageId
+      })),
+      note: 'Check if whatsappMessageId exists and status updates are happening'
+    });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      error: error.message
+    });
+  }
 });
 
 module.exports = router;

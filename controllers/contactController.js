@@ -2,6 +2,16 @@ const mongoose = require('mongoose');
 const Contact = require('../models/Contact');
 const Tag = require('../models/Tag');
 
+/**
+ * Check if contact is within 24-hour customer service window.
+ */
+function isWithin24HourWindow(contact) {
+  if (!contact || !contact.lastMessageAt) return false;
+  if (contact.lastMessageType !== 'inbound') return false;
+  const hoursSince = (Date.now() - new Date(contact.lastMessageAt).getTime()) / (1000 * 60 * 60);
+  return hoursSince < 24;
+}
+
 exports.getContacts = async (req, res) => {
   try {
     // Check if MongoDB is connected
@@ -13,7 +23,8 @@ exports.getContacts = async (req, res) => {
     }
 
     const { tag, search, page = 1, limit = 20 } = req.query;
-    const query = { createdBy: req.user._id };
+    // Admin can see all contacts, regular users only their own
+    const query = req.user.role === 'admin' ? {} : { createdBy: req.user._id };
 
     if (tag) {
       query.tags = tag;
@@ -66,10 +77,13 @@ exports.getContact = async (req, res) => {
 
     const { id } = req.params;
 
-    const contact = await Contact.findOne({
-      _id: id,
-      createdBy: req.user._id
-    }).populate('tags', 'name color');
+    const query = { _id: id };
+    // Admin can access any contact, regular users only their own
+    if (req.user.role !== 'admin') {
+      query.createdBy = req.user._id;
+    }
+
+    const contact = await Contact.findOne(query).populate('tags', 'name color');
 
     if (!contact) {
       return res.status(404).json({
@@ -87,6 +101,59 @@ exports.getContact = async (req, res) => {
     res.status(500).json({
       success: false,
       message: error.message || 'Failed to fetch contact'
+    });
+  }
+};
+
+/**
+ * Get send status for a contact (24-hour window).
+ * Returns whether normal text messages can be sent or a template is required.
+ */
+exports.getSendStatus = async (req, res) => {
+  try {
+    if (mongoose.connection.readyState !== 1) {
+      return res.status(503).json({
+        success: false,
+        message: 'Database connection not available'
+      });
+    }
+
+    const { id } = req.params;
+    const query = { _id: id };
+    if (req.user.role !== 'admin') {
+      query.createdBy = req.user._id;
+    }
+
+    const contact = await Contact.findOne(query);
+    if (!contact) {
+      return res.status(404).json({
+        success: false,
+        message: 'Contact not found'
+      });
+    }
+
+    const canSendNormalMessage = isWithin24HourWindow(contact);
+    const lastInboundAt = contact.lastMessageType === 'inbound' ? contact.lastMessageAt : null;
+    const windowClosesAt = lastInboundAt
+      ? new Date(new Date(lastInboundAt).getTime() + 24 * 60 * 60 * 1000)
+      : null;
+
+    res.json({
+      success: true,
+      data: {
+        canSendNormalMessage,
+        lastInboundAt,
+        windowClosesAt,
+        hint: canSendNormalMessage
+          ? 'You can send a normal message (window open).'
+          : '24-hour window closed. Use an approved template via Broadcasts, or ask this contact to message you first.'
+      }
+    });
+  } catch (error) {
+    console.error('Get send status error:', error);
+    res.status(500).json({
+      success: false,
+      message: error.message || 'Failed to get send status'
     });
   }
 };
@@ -134,10 +201,13 @@ exports.updateContact = async (req, res) => {
     const { id } = req.params;
     const { name, email, tags, isActive } = req.body;
 
-    const contact = await Contact.findOne({
-      _id: id,
-      createdBy: req.user._id
-    });
+    const query = { _id: id };
+    // Admin can update any contact, regular users only their own
+    if (req.user.role !== 'admin') {
+      query.createdBy = req.user._id;
+    }
+
+    const contact = await Contact.findOne(query);
 
     if (!contact) {
       return res.status(404).json({
@@ -172,10 +242,13 @@ exports.deleteContact = async (req, res) => {
   try {
     const { id } = req.params;
 
-    const contact = await Contact.findOneAndDelete({
-      _id: id,
-      createdBy: req.user._id
-    });
+    const query = { _id: id };
+    // Admin can delete any contact, regular users only their own
+    if (req.user.role !== 'admin') {
+      query.createdBy = req.user._id;
+    }
+
+    const contact = await Contact.findOneAndDelete(query);
 
     if (!contact) {
       return res.status(404).json({

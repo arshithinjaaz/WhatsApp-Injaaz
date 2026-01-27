@@ -26,6 +26,7 @@ const webhookRoutes = require('./routes/webhook');
 const importRoutes = require('./routes/import');
 const healthRoutes = require('./routes/health');
 const monitoringRoutes = require('./routes/monitoring');
+const userRoutes = require('./routes/users');
 
 // Swagger documentation
 const swaggerUi = require('swagger-ui-express');
@@ -113,6 +114,7 @@ app.get('/', (req, res) => {
       import: '/api/import',
       health: '/api/health',
       monitoring: '/api/monitoring',
+      users: '/api/users',
       docs: '/api-docs'
     }
   });
@@ -131,6 +133,7 @@ app.use('/api/webhook', webhookRoutes);
 app.use('/api/import', importRoutes);
 app.use('/api/health', healthRoutes);
 app.use('/api/monitoring', monitoringRoutes);
+app.use('/api/users', userRoutes);
 
 // API Documentation
 app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec, {
@@ -148,6 +151,7 @@ const PORT = process.env.PORT || 3000;
 const startServer = async () => {
   try {
     console.log('🚀 Starting WhatsApp Injaaz Server...');
+    console.log(`📋 Port: ${PORT}`);
     
     // Initialize queue service
     console.log('📦 Initializing queue service...');
@@ -218,6 +222,29 @@ process.on('SIGINT', async () => {
   process.exit(0);
 });
 
-startServer();
+startServer().catch((error) => {
+  console.error('❌ Unhandled error in startServer:', error);
+  console.error(error.stack);
+  process.exit(1);
+});
+
+// Handle unhandled promise rejections
+process.on('unhandledRejection', (reason, promise) => {
+  console.error('❌ Unhandled Rejection at:', promise, 'reason:', reason);
+  logger.logError(reason, { context: 'Unhandled promise rejection' });
+  // Don't exit in production, but log the error
+  if (process.env.NODE_ENV === 'production') {
+    console.error('⚠️  Unhandled rejection logged, continuing...');
+  } else {
+    process.exit(1);
+  }
+});
+
+// Handle uncaught exceptions
+process.on('uncaughtException', (error) => {
+  console.error('❌ Uncaught Exception:', error);
+  logger.logError(error, { context: 'Uncaught exception' });
+  process.exit(1);
+});
 
 module.exports = app;

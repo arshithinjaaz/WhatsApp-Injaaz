@@ -17,14 +17,15 @@ exports.sendBroadcast = async (req, res) => {
       });
     }
 
-    // If using template, verify it's approved
+    // If using template, verify it's approved (admin can use any template)
     let template = null;
     if (templateId) {
-      template = await Template.findOne({
-        _id: templateId,
-        createdBy: req.user._id,
-        status: 'APPROVED'
-      });
+      const templateQuery = { _id: templateId, status: 'APPROVED' };
+      if (req.user.role !== 'admin') {
+        templateQuery.createdBy = req.user._id;
+      }
+      
+      template = await Template.findOne(templateQuery);
 
       if (!template) {
         return res.status(400).json({
@@ -34,19 +35,20 @@ exports.sendBroadcast = async (req, res) => {
       }
     }
 
-    // Get recipients
+    // Get recipients (admin can use any contact)
     let recipients = [];
+    const contactQuery = req.user.role === 'admin' ? {} : { createdBy: req.user._id };
     
     if (contactIds && contactIds.length > 0) {
       recipients = await Contact.find({
         _id: { $in: contactIds },
-        createdBy: req.user._id,
+        ...contactQuery,
         isActive: true
       });
     } else if (tagIds && tagIds.length > 0) {
       recipients = await Contact.find({
         tags: { $in: tagIds },
-        createdBy: req.user._id,
+        ...contactQuery,
         isActive: true
       });
     } else {

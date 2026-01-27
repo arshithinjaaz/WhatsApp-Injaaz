@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { useAuth } from '../contexts/AuthContext'
 import { 
   Plus, 
   FileText, 
@@ -49,6 +50,7 @@ const STATUS_CONFIG = {
 }
 
 export default function Templates() {
+  const { user } = useAuth()
   const queryClient = useQueryClient()
   const [showCreateModal, setShowCreateModal] = useState(false)
   const [editingTemplate, setEditingTemplate] = useState(null)
@@ -290,7 +292,7 @@ export default function Templates() {
 }
 
 // Template Card Component
-function TemplateCard({ template, onEdit, onDelete, onSubmit, onCheckStatus, onPreview, isSubmitting, isCheckingStatus }) {
+function TemplateCard({ template, isAdmin, onEdit, onDelete, onSubmit, onCheckStatus, onPreview, isSubmitting, isCheckingStatus }) {
   const statusConfig = STATUS_CONFIG[template.status] || STATUS_CONFIG.DRAFT
   const StatusIcon = statusConfig.icon
 
@@ -306,6 +308,11 @@ function TemplateCard({ template, onEdit, onDelete, onSubmit, onCheckStatus, onP
             <span className="text-xs text-gray-500">
               {LANGUAGES.find(l => l.code === template.language)?.name || template.language}
             </span>
+            {isAdmin && template.createdBy && (
+              <span className="text-xs text-gray-400">
+                by {typeof template.createdBy === 'object' ? template.createdBy.username || template.createdBy.email : 'Unknown'}
+              </span>
+            )}
           </div>
         </div>
         <span className={`flex items-center gap-1 px-2 py-1 text-xs rounded-full ${statusConfig.color}`}>

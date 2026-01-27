@@ -1,7 +1,10 @@
 import axios from 'axios'
 
+// Use environment variable for API URL, fallback to relative path for same-domain deployment
+const API_BASE_URL = import.meta.env.VITE_API_URL || '/api'
+
 export const api = axios.create({
-  baseURL: '/api',
+  baseURL: API_BASE_URL,
   headers: {
     'Content-Type': 'application/json',
   },
@@ -144,6 +147,7 @@ export const importApi = {
 export const contactApi = {
   getAll: (params) => api.get('/contacts', { params }),
   getById: (id) => api.get(`/contacts/${id}`),
+  getSendStatus: (id) => api.get(`/contacts/${id}/send-status`),
   create: (data) => api.post('/contacts', data),
   update: (id, data) => api.put(`/contacts/${id}`, data),
   delete: (id) => api.delete(`/contacts/${id}`),
@@ -153,4 +157,16 @@ export const contactApi = {
   
   // Opt-in contact
   optIn: (id) => api.post(`/contacts/${id}/opt-in`),
+}
+
+// ==========================================
+// USER API (Admin Only)
+// ==========================================
+
+export const userApi = {
+  getAll: (params) => api.get('/users', { params }),
+  getById: (id) => api.get(`/users/${id}`),
+  update: (id, data) => api.put(`/users/${id}`, data),
+  delete: (id) => api.delete(`/users/${id}`),
+  getStats: () => api.get('/users/stats'),
 }
