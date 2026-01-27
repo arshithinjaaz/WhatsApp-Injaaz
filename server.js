@@ -97,8 +97,13 @@ connectDB().catch(err => {
   console.error('MongoDB connection error:', err.message);
 });
 
-// Routes
-app.get('/', (req, res) => {
+// Handle favicon requests (browsers automatically request this)
+app.get('/favicon.ico', (req, res) => {
+  res.status(204).end(); // No Content
+});
+
+// API info endpoint (not root, so it doesn't interfere with frontend)
+app.get('/api', (req, res) => {
   res.json({ 
     message: 'WhatsApp Injaaz API', 
     version: '1.0.0',
@@ -122,11 +127,6 @@ app.get('/', (req, res) => {
   });
 });
 
-// Handle favicon requests (browsers automatically request this)
-app.get('/favicon.ico', (req, res) => {
-  res.status(204).end(); // No Content
-});
-
 app.use('/api/auth', authRoutes);
 app.use('/api/contacts', contactRoutes);
 app.use('/api/broadcast', broadcastRoutes);
@@ -148,26 +148,31 @@ app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec, {
   customSiteTitle: 'WhatsApp Injaaz API Documentation'
 }));
 
-// Serve static files from React app (frontend/dist) - only in production
+// Serve static files from React app (frontend/dist)
 const frontendPath = path.join(__dirname, 'frontend', 'dist');
 if (fs.existsSync(frontendPath)) {
+  // Serve static assets (CSS, JS, images, etc.)
   app.use(express.static(frontendPath));
   
   // Serve React app for all non-API routes (React Router)
   // This must be AFTER all API routes but BEFORE error handlers
   app.get('*', (req, res, next) => {
-    // Skip API routes and docs
+    // Skip API routes and docs - let them be handled by their routes
     if (req.path.startsWith('/api') || req.path.startsWith('/api-docs')) {
       return next();
     }
-    // Serve React app's index.html for all other routes
+    // Serve React app's index.html for all other routes (including root)
     const indexPath = path.join(frontendPath, 'index.html');
     if (fs.existsSync(indexPath)) {
-      res.sendFile(indexPath);
+      res.sendFile(path.resolve(indexPath));
     } else {
+      console.warn(`⚠️  Frontend index.html not found at: ${indexPath}`);
       next(); // Let error handler catch it
     }
   });
+} else {
+  console.warn(`⚠️  Frontend build directory not found: ${frontendPath}`);
+  console.warn('   Frontend will not be served. Make sure to build frontend first.');
 }
 
 // Error handling (must be after all routes)
