@@ -150,7 +150,6 @@ app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec, {
 
 // Serve static files from React app (frontend/dist) - only in production
 const frontendPath = path.join(__dirname, 'frontend', 'dist');
-const fs = require('fs');
 if (fs.existsSync(frontendPath)) {
   app.use(express.static(frontendPath));
   
