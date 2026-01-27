@@ -1,6 +1,7 @@
 import axios from 'axios'
 
 // Use environment variable for API URL, fallback to relative path for same-domain deployment
+// In production (same domain), use '/api' - no need for VITE_API_URL
 const API_BASE_URL = import.meta.env.VITE_API_URL || '/api'
 
 export const api = axios.create({

@@ -3,6 +3,8 @@ const mongoose = require('mongoose');
 const cors = require('cors');
 const helmet = require('helmet');
 const rateLimit = require('express-rate-limit');
+const path = require('path');
+const fs = require('fs');
 require('dotenv').config();
 
 // Import logging and error handling
@@ -120,6 +122,11 @@ app.get('/', (req, res) => {
   });
 });
 
+// Handle favicon requests (browsers automatically request this)
+app.get('/favicon.ico', (req, res) => {
+  res.status(204).end(); // No Content
+});
+
 app.use('/api/auth', authRoutes);
 app.use('/api/contacts', contactRoutes);
 app.use('/api/broadcast', broadcastRoutes);
@@ -140,6 +147,29 @@ app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec, {
   customCss: '.swagger-ui .topbar { display: none }',
   customSiteTitle: 'WhatsApp Injaaz API Documentation'
 }));
+
+// Serve static files from React app (frontend/dist) - only in production
+const frontendPath = path.join(__dirname, 'frontend', 'dist');
+const fs = require('fs');
+if (fs.existsSync(frontendPath)) {
+  app.use(express.static(frontendPath));
+  
+  // Serve React app for all non-API routes (React Router)
+  // This must be AFTER all API routes but BEFORE error handlers
+  app.get('*', (req, res, next) => {
+    // Skip API routes and docs
+    if (req.path.startsWith('/api') || req.path.startsWith('/api-docs')) {
+      return next();
+    }
+    // Serve React app's index.html for all other routes
+    const indexPath = path.join(frontendPath, 'index.html');
+    if (fs.existsSync(indexPath)) {
+      res.sendFile(indexPath);
+    } else {
+      next(); // Let error handler catch it
+    }
+  });
+}
 
 // Error handling (must be after all routes)
 app.use(notFound);

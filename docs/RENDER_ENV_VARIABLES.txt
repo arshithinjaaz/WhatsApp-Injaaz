@@ -1,0 +1,46 @@
+==========================================
+RENDER DEPLOYMENT - ENVIRONMENT VARIABLES
+==========================================
+
+BACKEND (Web Service) - Copy & Paste These:
+==========================================
+
+PORT=3000
+NODE_ENV=production
+MONGODB_URI=mongodb+srv://whatsapp-injaaz-admin:mgq8zx0P714NWErX@cluster0.vny8bhn.mongodb.net/whatsapp-injaaz?retryWrites=true&w=majority
+JWT_SECRET=test-secret-key-change-in-production-12345
+JWT_EXPIRE=7d
+WHATSAPP_PROVIDER=meta
+WHATSAPP_API_TOKEN=EAFs6dvhjZA30BQpiYVOb6vSWBOmeO8wSb82ShVHrALrrDLADZCLzupZCCObpRQo4RKDf1HGeNkmE1pSAwnMwAZBKZByGlLloHLZBjwSDexQd77tmW5itZAA6GnRaadFHMYm6rBpVOkV62ZCcAqZBZBRChOx5Ue9URJvEuRvJfjk4syagqFrFIfyYVBa7f83oR0JcWZB6nRZBP9vqfQAmu8F08LThVXPx5IXBYvppALg2ycAZCHnhsJCBVNv5XRi57ZCoYR0ZAZCLgHwvCRuHTrKD0jV51skEI3VD
+WHATSAPP_PHONE_NUMBER_ID=1013266191865818
+WHATSAPP_BUSINESS_ACCOUNT_ID=1381529380652254
+WHATSAPP_APP_SECRET=b3faa4a509039a3fc37d92339ac13db6
+WEBHOOK_VERIFY_TOKEN=whatsapp-injaaz-webhook-secure-token-2025-xyz789
+RATE_LIMIT_WINDOW_MS=900000
+RATE_LIMIT_MAX_REQUESTS=100
+
+
+FRONTEND (Static Site) - Copy & Paste This:
+==========================================
+
+VITE_API_URL=https://whatsapp-injaaz.onrender.com
+
+NOTE: This is your actual backend URL from Render!
+
+
+==========================================
+INSTRUCTIONS:
+==========================================
+
+1. BACKEND: In Render Dashboard → Your Web Service → Environment
+   - Click "Add Environment Variable" for EACH variable above
+   - Copy NAME and VALUE exactly as shown
+
+2. FRONTEND: In Render Dashboard → Your Static Site → Environment
+   - Add VITE_API_URL with your actual backend URL
+   - Example: If your backend is "my-api.onrender.com", use:
+     VITE_API_URL=https://my-api.onrender.com
+
+3. IMPORTANT: Change JWT_SECRET to a strong random string for production!
+
+==========================================
