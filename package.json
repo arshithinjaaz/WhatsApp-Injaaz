@@ -4,9 +4,10 @@
   "description": "WhatsApp Broadcast API Application with Chatbot and Contact Tagging",
   "main": "server.js",
   "scripts": {
-    "build": "cd frontend && npm install && npm run build",
+    "build": "node scripts/build-frontend.js",
+    "build:frontend": "node scripts/build-frontend.js",
     "start": "node server.js",
-    "postinstall": "cd frontend && npm install && npm run build",
+    "postinstall": "node scripts/build-frontend.js",
     "dev": "nodemon server.js",
     "dev:all": "concurrently \"npm run dev\" \"npm run dev:frontend\" --names \"BACKEND,FRONTEND\" --prefix name --prefix-colors \"blue,green\"",
     "dev:frontend": "cd frontend && npm run dev",
