@@ -51,11 +51,11 @@ app.use(helmet({
   contentSecurityPolicy: {
     directives: {
       defaultSrc: ["'self'"],
-      styleSrc: ["'self'", "'unsafe-inline'"], // Allow inline styles (needed for React/Vite)
+      styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"], // Allow Google Fonts stylesheets
       scriptSrc: ["'self'"], // Allow scripts from same origin
       imgSrc: ["'self'", "data:", "https:"], // Allow images from same origin, data URIs, and HTTPS URLs
       connectSrc: ["'self'"], // Allow API calls to same origin
-      fontSrc: ["'self'", "data:"], // Allow fonts from same origin and data URIs
+      fontSrc: ["'self'", "data:", "https://fonts.gstatic.com"], // Allow Google Fonts
       objectSrc: ["'none'"], // Disallow plugins
       mediaSrc: ["'self'"], // Allow media from same origin
       frameSrc: ["'none'"], // Disallow iframes
