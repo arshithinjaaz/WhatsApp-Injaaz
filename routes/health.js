@@ -150,6 +150,8 @@ router.get('/whatsapp/test', async (req, res) => {
   try {
     const result = await whatsappService.testConnection();
     
+    // Always return 200 - connection status is information, not an error
+    // The frontend checks `success` and `data.connected` to determine status
     if (result.connected) {
       res.json({
         success: true,
@@ -162,7 +164,7 @@ router.get('/whatsapp/test', async (req, res) => {
         }
       });
     } else {
-      res.status(400).json({
+      res.status(200).json({
         success: false,
         message: result.message || 'WhatsApp API connection failed',
         data: {

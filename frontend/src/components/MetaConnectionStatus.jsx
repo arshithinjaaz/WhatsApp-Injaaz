@@ -11,11 +11,7 @@ export default function MetaConnectionStatus() {
         const response = await api.get('/health/whatsapp/test')
         return response.data
       } catch (error) {
-        // Handle 400 responses - they contain error details, not actual errors
-        if (error.response?.status === 400 && error.response?.data) {
-          return error.response.data
-        }
-        // For other errors, return a generic failure
+        // Handle any unexpected errors
         return {
           success: false,
           data: {
