@@ -54,7 +54,8 @@ export default function WhatsAppDashboard() {
       const response = await api.get('/messages')
       return response.data.data || []
     },
-    refetchInterval: 10000, // Refetch every 10 seconds to get status updates
+    refetchInterval: 10000, // Refetch every 10 seconds for status updates (webhook handles real-time)
+    staleTime: 5000, // Consider data fresh for 5 seconds
   })
 
   // Auto-select contact from URL parameter
@@ -249,7 +250,8 @@ export default function WhatsAppDashboard() {
 
       <div className="flex flex-1 overflow-hidden">
         {/* Sidebar - Conversations List */}
-        <div className={`${showSidebar ? 'flex' : 'hidden'} lg:flex flex-col w-full lg:w-1/3 border-r border-gray-300 bg-white`}>
+        {/* Sidebar - hide on mobile when chat is selected */}
+        <div className={`${selectedChat ? 'hidden' : 'flex'} lg:flex flex-col w-full lg:w-1/3 border-r border-gray-300 bg-white`}>
           {/* Search Bar */}
           <div className="p-3 bg-gray-50 border-b border-gray-200">
             <div className="relative">
@@ -324,7 +326,8 @@ export default function WhatsAppDashboard() {
         </div>
 
         {/* Main Chat Area */}
-        <div className={`${showSidebar && selectedChat ? 'hidden' : 'flex'} lg:flex flex-col flex-1 ${!selectedChat ? 'items-center justify-center bg-gray-100' : ''}`}>
+        {/* Chat area - show on mobile when chat is selected, always show on desktop */}
+        <div className={`${selectedChat ? 'flex' : 'hidden'} lg:flex flex-col flex-1 ${!selectedChat ? 'items-center justify-center bg-gray-100' : ''}`}>
           {!selectedChat ? (
             <div className="text-center text-gray-500">
               <div className="w-24 h-24 mx-auto mb-4 rounded-full bg-gray-200 flex items-center justify-center">
@@ -377,7 +380,9 @@ export default function WhatsAppDashboard() {
                 <div className="space-y-2">
                   {selectedChatMessages.map((message, index) => {
                     // Outbound messages: broadcast, manual (sent by you), or chatbot (sent by system)
-                    const isOutbound = message.type === 'broadcast' || message.type === 'manual' || message.type === 'chatbot'
+                    // Inbound messages: type === 'inbound' or direction === 'inbound'
+                    const isInbound = message.type === 'inbound' || message.direction === 'inbound'
+                    const isOutbound = !isInbound
                     const prevMessage = index > 0 ? selectedChatMessages[index - 1] : null
                     const showDate = !prevMessage || 
                       new Date(message.createdAt).toDateString() !== new Date(prevMessage.createdAt).toDateString()
@@ -628,14 +633,48 @@ function MessageInputComponent({ contactId, phoneNumber, contactName }) {
       })
       return response.data
     },
-    onSuccess: () => {
+    // Optimistic update - show message immediately
+    onMutate: async (text) => {
+      // Cancel any outgoing refetches
+      await queryClient.cancelQueries(['whatsapp-messages'])
+      
+      // Snapshot the previous value
+      const previousMessages = queryClient.getQueryData(['whatsapp-messages'])
+      
+      // Optimistically add the new message
+      const optimisticMessage = {
+        _id: `temp-${Date.now()}`,
+        contact: { _id: contactId, name: contactName },
+        phoneNumber: phoneNumber,
+        message: text,
+        type: 'manual',
+        status: 'pending',
+        createdAt: new Date().toISOString(),
+      }
+      
+      queryClient.setQueryData(['whatsapp-messages'], (old) => {
+        return old ? [optimisticMessage, ...old] : [optimisticMessage]
+      })
+      
+      // Clear input immediately
       setMessage('')
+      
+      // Return context for rollback
+      return { previousMessages }
+    },
+    onSuccess: (data) => {
+      // Refetch to get the real message with correct ID and status
       queryClient.invalidateQueries(['whatsapp-messages'])
       queryClient.invalidateQueries(['whatsapp-contacts'])
       queryClient.invalidateQueries(['send-status', contactId])
       toast.success('Message sent successfully')
     },
-    onError: (error) => {
+    onError: (error, text, context) => {
+      // Rollback to previous messages on error
+      if (context?.previousMessages) {
+        queryClient.setQueryData(['whatsapp-messages'], context.previousMessages)
+      }
+      
       const code = error.response?.data?.code
       const errorMessage = error.response?.data?.message || error.message || 'Failed to send message'
       console.error('❌ Send message error:', error.response?.data || error)
@@ -743,6 +782,30 @@ function SendTemplateModal({ contactId, contactName, phoneNumber, onClose }) {
 
   const sendTemplateMutation = useMutation({
     mutationFn: (data) => broadcastApi.send(data),
+    // Optimistic update - show template message immediately
+    onMutate: async (data) => {
+      await queryClient.cancelQueries(['whatsapp-messages'])
+      const previousMessages = queryClient.getQueryData(['whatsapp-messages'])
+      
+      // Get template body text for display
+      const templateText = selectedTemplate?.components?.body?.text || 'Template message'
+      
+      const optimisticMessage = {
+        _id: `temp-${Date.now()}`,
+        contact: { _id: contactId, name: contactName },
+        phoneNumber: phoneNumber,
+        message: templateText,
+        type: 'broadcast',
+        status: 'pending',
+        createdAt: new Date().toISOString(),
+      }
+      
+      queryClient.setQueryData(['whatsapp-messages'], (old) => {
+        return old ? [optimisticMessage, ...old] : [optimisticMessage]
+      })
+      
+      return { previousMessages }
+    },
     onSuccess: () => {
       queryClient.invalidateQueries(['whatsapp-messages'])
       queryClient.invalidateQueries(['broadcasts'])
@@ -750,7 +813,10 @@ function SendTemplateModal({ contactId, contactName, phoneNumber, onClose }) {
       toast.success('Template message sent successfully!')
       onClose()
     },
-    onError: (error) => {
+    onError: (error, data, context) => {
+      if (context?.previousMessages) {
+        queryClient.setQueryData(['whatsapp-messages'], context.previousMessages)
+      }
       toast.error(error.response?.data?.message || 'Failed to send template message')
     },
   })

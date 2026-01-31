@@ -126,13 +126,15 @@ async function handleIncomingMessage(messageData) {
       contact: contact._id,
       phoneNumber: messageData.from,
       message: messageData.text || '[Media message]',
-      type: 'chatbot',
+      type: 'inbound',
+      direction: 'inbound',
       status: 'delivered',
       whatsappMessageId: messageData.messageId,
-      direction: 'inbound',
       deliveredAt: messageData.timestamp,
-      // createdBy would need a system user
+      // No createdBy for inbound messages - they come from external users
     });
+    
+    console.log(`✅ Incoming message saved: ${savedMessage._id}`);
 
     // Update contact's 24-hour window: last inbound message time
     contact.lastMessageAt = new Date();

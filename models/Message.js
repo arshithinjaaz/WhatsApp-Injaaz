@@ -16,8 +16,13 @@ const messageSchema = new mongoose.Schema({
   },
   type: {
     type: String,
-    enum: ['broadcast', 'chatbot', 'manual'],
+    enum: ['broadcast', 'chatbot', 'manual', 'inbound'],
     default: 'manual'
+  },
+  direction: {
+    type: String,
+    enum: ['inbound', 'outbound'],
+    default: 'outbound'
   },
   status: {
     type: String,
@@ -46,7 +51,7 @@ const messageSchema = new mongoose.Schema({
   createdBy: {
     type: mongoose.Schema.Types.ObjectId,
     ref: 'User',
-    required: true
+    required: false  // Not required for inbound messages from webhook
   }
 }, {
   timestamps: true
